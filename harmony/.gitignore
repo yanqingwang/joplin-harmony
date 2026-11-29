@@ -20,3 +20,11 @@
 /sign/
 /joplin_debug.*
 /entry/src/main/resources/rawfile/agconnect-services.json
+
+# Code Scanner cache
+.codescanner/
+/.merkle-snapshot.json
+
+# DevEco-generated hvigor wrapper
+/hvigorw
+/hvigorw.js

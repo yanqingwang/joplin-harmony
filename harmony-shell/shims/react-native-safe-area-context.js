@@ -1,22 +1,66 @@
 // react-native-safe-area-context's provider is a native Fabric view, so on
 // RNOH it never reports insets and its children stay unmounted (blank app).
-// Joplin only needs the hooks/context, so answer from the window dimensions.
+// Joplin only needs the hooks/context, so answer from RNOH's core safe-area
+// module, which reads the window avoid areas (status bar, cutout, navigation
+// indicator) before the RN instance starts and emits changes on rotation/fold.
+//
+// EntryAbility disables full-screen layout, so the window manager already keeps
+// the window below the status bar: the app window starts where the status bar
+// ends. RNOH keeps reporting the status bar as an avoid area anyway, and
+// applying that top inset would shift every screen down by a second status bar
+// (AppGallery reads that as content drawn under the system bar). The top inset
+// is therefore always 0; bottom/left/right are real and used as reported.
 const React = require('react');
-const { Dimensions, StatusBar, View } = require('react-native');
+const { DeviceEventEmitter, Dimensions, TurboModuleRegistry, useWindowDimensions, View } = require('react-native');
+
+const SAFE_AREA_CHANGE_EVENT = 'SAFE_AREA_INSETS_CHANGE';
+
+const normalizeInsets = (value) => {
+	if (!value || typeof value.top !== 'number') return null;
+	return {
+		top: 0,
+		right: typeof value.right === 'number' ? value.right : 0,
+		bottom: typeof value.bottom === 'number' ? value.bottom : 0,
+		left: typeof value.left === 'number' ? value.left : 0,
+	};
+};
+
+const getInsets = () => {
+	try {
+		const safeAreaModule = TurboModuleRegistry.get('SafeAreaTurboModule');
+		const insets = safeAreaModule ? normalizeInsets(safeAreaModule.getInitialInsets()) : null;
+		if (insets) return insets;
+	} catch (error) {
+		// Module unavailable (tests or a different RNOH version): fall back.
+	}
+	return { top: 0, right: 0, bottom: 0, left: 0 };
+};
 
 const getFrame = () => {
 	const { width, height } = Dimensions.get('window');
 	return { x: 0, y: 0, width, height };
 };
 
-const getInsets = () => ({ top: StatusBar.currentHeight || 0, right: 0, bottom: 0, left: 0 });
-
 const SafeAreaInsetsContext = React.createContext(getInsets());
 const SafeAreaFrameContext = React.createContext(getFrame());
 
 const SafeAreaProvider = ({ children }) => {
-	const frame = getFrame();
-	const insets = getInsets();
+	const { width, height } = useWindowDimensions();
+	const [insets, setInsets] = React.useState(getInsets);
+
+	React.useEffect(() => {
+		const subscription = DeviceEventEmitter.addListener(SAFE_AREA_CHANGE_EVENT, (value) => {
+			const nextInsets = normalizeInsets(value);
+			if (nextInsets) setInsets(nextInsets);
+		});
+		return () => subscription.remove();
+	}, []);
+
+	React.useEffect(() => {
+		setInsets(getInsets());
+	}, [width, height]);
+
+	const frame = { x: 0, y: 0, width, height };
 	return React.createElement(SafeAreaFrameContext.Provider, { value: frame },
 		React.createElement(SafeAreaInsetsContext.Provider, { value: insets }, children));
 };

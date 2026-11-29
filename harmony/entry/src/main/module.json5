@@ -31,6 +31,10 @@
         "name": "halfLeading",
         "value": "true",
       },
+      {
+        "name": "avoid_cutout",
+        "value": "true",
+      },
     ],
     "abilities": [
       {

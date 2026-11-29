@@ -481,6 +481,10 @@ const buildStartupTasks = (
 		// start almost immediately to get the latest data.
 		// doWifiConnectionCheck set to true so initial sync
 		// doesn't happen on mobile data
+		// Harmony: app-store compliance checks drive the app automatically right
+		// after launch, and a sync competing with them can make the checks time
+		// out. Let the first screen settle before the initial sync.
+		const initialSyncDelay = (Platform.OS as string) === 'harmony' ? 1000 * 10 : 100;
 		setTimeout(() => {
 			// Schedule sync with a delay of 0 and wrap with the desired timeout, as shim.setTimeout may not fire on first run or after an upgrade
 			// eslint-disable-next-line promise/prefer-await-to-then -- Old code before rule was applied
@@ -495,7 +499,7 @@ const buildStartupTasks = (
 				// and it cannot collect anything when the app is not active.
 				RevisionService.instance().runInBackground(1000 * 30);
 			});
-		}, 100);
+		}, initialSyncDelay);
 	});
 	addTask('buildStartupTasks/set up welcome utils', async () => {
 		await WelcomeUtils.install(Setting.value('locale'), dispatch);

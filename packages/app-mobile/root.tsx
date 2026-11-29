@@ -742,10 +742,10 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 				return <View style={{ flex: 1, padding: 20, backgroundColor: '#fff', justifyContent: 'center' }}>
 					<Text style={{ fontSize: 18, color: '#cc0000', fontWeight: 'bold' }}>Startup Error</Text>
 					<Text style={{ fontSize: 14, color: '#cc0000', marginTop: 10 }}>
-						{(globalThis as any).__joplinLastError || 'Unknown error'}
+						{(globalThis as { __joplinLastError?: string }).__joplinLastError || 'Unknown error'}
 					</Text>
 					<Text style={{ fontSize: 12, color: '#666', marginTop: 10 }}>
-						{(globalThis as any).__joplinErrors?.slice(-5).join('\n---\n') || ''}
+						{(globalThis as { __joplinErrors?: string[] }).__joplinErrors?.slice(-5).join('\n---\n') || ''}
 					</Text>
 				</View>;
 			}
@@ -888,7 +888,7 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 						},
 					}}>
 						<DialogManager themeId={this.props.themeId}>
-							<StatusBar barStyle={statusBarStyle} />
+							<StatusBar barStyle={statusBarStyle} {...((Platform.OS as string) === 'harmony' ? { backgroundColor: theme.backgroundColor } : null)} />
 							<SafeAreaProvider>
 								<FocusControl.MainAppContent style={{ flex: 1 }}>
 									{shouldShowMainContent ? mainContent : (
