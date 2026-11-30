@@ -4,12 +4,14 @@
 // module, which reads the window avoid areas (status bar, cutout, navigation
 // indicator) before the RN instance starts and emits changes on rotation/fold.
 //
-// EntryAbility disables full-screen layout, so the window manager already keeps
-// the window below the status bar: the app window starts where the status bar
-// ends. RNOH keeps reporting the status bar as an avoid area anyway, and
-// applying that top inset would shift every screen down by a second status bar
-// (AppGallery reads that as content drawn under the system bar). The top inset
-// is therefore always 0; bottom/left/right are real and used as reported.
+// EntryAbility asks for a non-immersive window, so the window manager keeps the
+// window below the status bar: the app window starts where the status bar ends.
+// RNOH keeps reporting the status bar as an avoid area anyway, and applying that
+// top inset would shift every screen down by a second status bar. Windows that
+// stay immersive (free-window state ignores the non-immersive request) are
+// handled natively by Index.ets, which pads the RN surface by the window avoid
+// area before any JS runs. The top inset is therefore always 0;
+// bottom/left/right are real and used as reported.
 const React = require('react');
 const { DeviceEventEmitter, Dimensions, TurboModuleRegistry, useWindowDimensions, View } = require('react-native');
 

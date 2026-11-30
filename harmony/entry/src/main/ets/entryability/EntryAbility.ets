@@ -11,22 +11,44 @@ import {AbilityConstant, Want} from '@kit.AbilityKit';
 import window from '@ohos.window';
 
 export default class EntryAbility extends RNAbility {
-  // AppGallery rejects packages whose controls overlap the status bar, and in a
-  // full-screen layout that is decided by app-side insets alone. Insets can be
-  // 0 in the review environment, so instead let the window manager reserve the
-  // system bars: the RN surface then starts below the status bar no matter what
-  // the insets report. The bar itself must stay immersive (UX standard 2.2.6):
-  // an opaque colour matching the white start window, never transparent —
-  // transparency renders as a separate dark strip and reads as a "cut" between
-  // the bar and the page. RN's <StatusBar backgroundColor> takes over with the
-  // theme colour once JS is up, keeping bar and page one continuous surface.
+  // AppGallery rejects packages whose controls overlap the status bar. Ask the
+  // window manager to reserve the system bars so the RN surface starts below
+  // the status bar: setWindowLayoutFullScreen(false) for a normal main window,
+  // and a visible title bar for the free-window model, where that call is
+  // documented to be a no-op. pages/Index.ets still pads the RN surface if the
+  // window reports immersive layout, so a mode we cannot leave (or an OS that
+  // ignores both requests) cannot put content under the bar either.
+  // The bar itself must stay visually integrated (UX standard 2.2.6): an opaque
+  // colour matching the white start window, never transparent — transparency
+  // renders as a separate dark strip and reads as a "cut" between the bar and
+  // the page. RN's <StatusBar backgroundColor> takes over with the theme colour
+  // once JS is up, keeping bar and page one continuous surface.
   protected override async onWindowSetup(windowInstance: window.Window): Promise<void> {
     await super.onWindowSetup(windowInstance);
-    await windowInstance.setWindowLayoutFullScreen(false);
-    await windowInstance.setWindowSystemBarProperties({
-      statusBarColor: '#FFFFFFFF',
-      statusBarContentColor: '#000000',
-    });
+    // Each request is best-effort and independent: some devices reject some of
+    // them (e.g. 801 capability not supported), and a rejection must neither
+    // skip the remaining requests nor reject onWindowSetup — RNOH would then
+    // skip loadContent and leave a blank window.
+    try {
+      await windowInstance.setWindowSystemBarProperties({
+        statusBarColor: '#FFFFFFFF',
+        statusBarContentColor: '#000000',
+      });
+    } catch (error) {
+      // Keep the system defaults for the bar colours.
+    }
+    try {
+      await windowInstance.setWindowLayoutFullScreen(false);
+    } catch (error) {
+      // Immersive windows are padded natively by pages/Index.ets.
+    }
+    try {
+      // Free-window state ignores the call above; title bar visible means
+      // non-immersive there. A no-op outside free-window state.
+      windowInstance.setWindowDecorVisible(true);
+    } catch (error) {
+      // Not supported outside free-window capable devices.
+    }
   }
 
   override onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {

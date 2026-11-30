@@ -128,7 +128,11 @@ interface DropdownAlertWrapperProps {
 
 const DropdownAlertWrapper = ({ alert }: DropdownAlertWrapperProps) => {
 	const insets = useSafeAreaInsets();
-	return <DropdownAlert alert={alert} translucent alertViewStyle={{ padding: 8, marginTop: insets.top }} />;
+	// DropdownAlert overrides the status bar style while a banner is shown and
+	// sets it to 'default' (white icons) on dismiss; Joplin's <StatusBar> owns
+	// that. The banner is already below the system bar thanks to the native
+	// top inset applied in harmony/entry/src/main/ets/pages/Index.ets.
+	return <DropdownAlert alert={alert} updateStatusBar={false} alertViewStyle={{ padding: 8, marginTop: insets.top }} />;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Redux actions in this codebase don't have a single typed union; tightening would require a coordinated rewrite of every dispatched action across the mobile app
