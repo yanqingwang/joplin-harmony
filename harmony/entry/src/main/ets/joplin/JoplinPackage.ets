@@ -17,6 +17,7 @@ import { JoplinSQLiteModule } from './JoplinSQLiteModule';
 import { JoplinFileSystemModule } from './JoplinFileSystemModule';
 import { JoplinCryptoModule } from './JoplinCryptoModule';
 import { JoplinI18nModule } from './JoplinI18nModule';
+import { JoplinSystemBarsModule } from './JoplinSystemBarsModule';
 
 class JoplinTurboModulesFactory extends AnyThreadTurboModuleFactory {
   public createTurboModule(name: string): AnyThreadTurboModule | null {
@@ -32,11 +33,14 @@ class JoplinTurboModulesFactory extends AnyThreadTurboModuleFactory {
     if (name === JoplinI18nModule.NAME) {
       return new JoplinI18nModule(this.ctx);
     }
+    if (name === JoplinSystemBarsModule.NAME) {
+      return new JoplinSystemBarsModule(this.ctx);
+    }
     return null;
   }
 
   public hasTurboModule(name: string): boolean {
-    return name === JoplinSQLiteModule.NAME || name === JoplinFileSystemModule.NAME || name === JoplinCryptoModule.NAME || name === JoplinI18nModule.NAME;
+    return name === JoplinSQLiteModule.NAME || name === JoplinFileSystemModule.NAME || name === JoplinCryptoModule.NAME || name === JoplinI18nModule.NAME || name === JoplinSystemBarsModule.NAME;
   }
 }
 

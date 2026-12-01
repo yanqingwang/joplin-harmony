@@ -33,6 +33,8 @@ export default class EntryAbility extends RNAbility {
       await windowInstance.setWindowSystemBarProperties({
         statusBarColor: '#FFFFFFFF',
         statusBarContentColor: '#000000',
+        navigationBarColor: '#FFFFFFFF',
+        navigationBarContentColor: '#000000',
       });
     } catch (error) {
       // Keep the system defaults for the bar colours.

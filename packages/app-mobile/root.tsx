@@ -19,7 +19,7 @@ import { _, setLocale } from '@joplin/lib/locale';
 import SyncTargetJoplinServer from '@joplin/lib/SyncTargetJoplinServer';
 import SyncTargetJoplinCloud from '@joplin/lib/SyncTargetJoplinCloud';
 import SyncTargetOneDrive from '@joplin/lib/SyncTargetOneDrive';
-import { Keyboard, BackHandler, Animated, StatusBar, Platform, Dimensions } from 'react-native';
+import { Keyboard, BackHandler, Animated, StatusBar, Platform, Dimensions, TurboModuleRegistry } from 'react-native';
 import { AppState as RNAppState, EmitterSubscription, View, Text, Linking, NativeEventSubscription, Appearance, ActivityIndicator } from 'react-native';
 import getResponsiveValue from './components/getResponsiveValue';
 import NetInfo, { NetInfoSubscription } from '@react-native-community/netinfo';
@@ -133,6 +133,26 @@ const DropdownAlertWrapper = ({ alert }: DropdownAlertWrapperProps) => {
 	// that. The banner is already below the system bar thanks to the native
 	// top inset applied in harmony/entry/src/main/ets/pages/Index.ets.
 	return <DropdownAlert alert={alert} updateStatusBar={false} alertViewStyle={{ padding: 8, marginTop: insets.top }} />;
+};
+
+interface JoplinSystemBarsModule {
+	setThemeBackground: (backgroundColor: string, dark: boolean)=> void;
+}
+
+// HarmonyOS paints the system bars outside the RN surface, so they must be told
+// the theme colour separately or they stay white in dark mode (AppGallery UX
+// standard 2.2.6).
+const HarmonySystemBars = (props: { backgroundColor: string; dark: boolean }) => {
+	React.useEffect(() => {
+		if ((Platform.OS as string) !== 'harmony') return;
+		try {
+			const systemBars = TurboModuleRegistry.get('JoplinSystemBars') as unknown as JoplinSystemBarsModule | null;
+			systemBars?.setThemeBackground(props.backgroundColor, props.dark);
+		} catch (error) {
+			logger.warn('HarmonySystemBars: call failed', error);
+		}
+	}, [props.backgroundColor, props.dark]);
+	return null;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Redux actions in this codebase don't have a single typed union; tightening would require a coordinated rewrite of every dispatched action across the mobile app
@@ -893,6 +913,7 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 					}}>
 						<DialogManager themeId={this.props.themeId}>
 							<StatusBar barStyle={statusBarStyle} {...((Platform.OS as string) === 'harmony' ? { backgroundColor: theme.backgroundColor } : null)} />
+							<HarmonySystemBars backgroundColor={theme.backgroundColor} dark={theme.appearance === ThemeAppearance.Dark} />
 							<SafeAreaProvider>
 								<FocusControl.MainAppContent style={{ flex: 1 }}>
 									{shouldShowMainContent ? mainContent : (
