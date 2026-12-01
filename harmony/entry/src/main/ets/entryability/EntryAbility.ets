@@ -7,7 +7,7 @@
 
 import {RNAbility, RNOHCoreContext} from '@rnoh/react-native-openharmony';
 import {webview} from '@kit.ArkWeb';
-import {AbilityConstant, Want} from '@kit.AbilityKit';
+import {AbilityConstant, ConfigurationConstant, Want} from '@kit.AbilityKit';
 import window from '@ohos.window';
 
 export default class EntryAbility extends RNAbility {
@@ -29,15 +29,25 @@ export default class EntryAbility extends RNAbility {
     // them (e.g. 801 capability not supported), and a rejection must neither
     // skip the remaining requests nor reject onWindowSetup — RNOH would then
     // skip loadContent and leave a blank window.
+    const isDark = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    const backgroundColor = isDark ? '#1D2024' : '#FFFFFF';
+    const contentColor = isDark ? '#FFFFFF' : '#000000';
     try {
       await windowInstance.setWindowSystemBarProperties({
-        statusBarColor: '#FFFFFFFF',
-        statusBarContentColor: '#000000',
-        navigationBarColor: '#FFFFFFFF',
-        navigationBarContentColor: '#000000',
+        statusBarColor: backgroundColor,
+        statusBarContentColor: contentColor,
+        navigationBarColor: backgroundColor,
+        navigationBarContentColor: contentColor,
       });
     } catch (error) {
       // Keep the system defaults for the bar colours.
+    }
+    try {
+      // Covers the status-bar strip of an immersive window and the launch frame;
+      // the page takes over with the exact theme colour once JS reports it.
+      windowInstance.setWindowBackgroundColor(backgroundColor);
+    } catch (error) {
+      // Not available on this platform build.
     }
     try {
       await windowInstance.setWindowLayoutFullScreen(false);

@@ -16,7 +16,10 @@ import {
   RNOHCoreContext
 } from '@rnoh/react-native-openharmony';
 import window from '@ohos.window';
+import { common, ConfigurationConstant } from '@kit.AbilityKit';
+import emitter from '@ohos.events.emitter';
 import { getRNOHPackages } from '../PackageProvider';
+import { JOPLIN_THEME_EVENT_ID } from '../joplin/JoplinThemeEvent';
 
 const ROOT_ID = 'joplinRoot';
 
@@ -33,6 +36,10 @@ struct Index {
   // measurement: the status bar only needs padding when the page starts above
   // the bar's bottom edge.
   @State private topInsetVp: number = 0;
+  // Immersive windows leave the status-bar strip to this page: it is painted
+  // with the Joplin theme colour reported by JS (UX standard 2.2.6), and with
+  // the system-mode equivalent until JS is up.
+  @State private rootBackground: string = '#FFFFFF';
   private mainWindow: window.Window | undefined = undefined;
   private connecting: boolean = false;
   private retryCount: number = 0;
@@ -42,8 +49,20 @@ struct Index {
     this.updateTopInset();
     this.scheduleMeasure(100);
   };
+  private onThemeEvent = (eventData: emitter.EventData): void => {
+    const backgroundColor = eventData.data?.['backgroundColor'] as string | undefined;
+    if (backgroundColor) {
+      this.rootBackground = backgroundColor;
+    }
+  };
 
   aboutToAppear(): void {
+    this.rootBackground = this.systemBackgroundColor();
+    try {
+      emitter.on({ eventId: JOPLIN_THEME_EVENT_ID }, this.onThemeEvent);
+    } catch (error) {
+      // Keep the system-mode colour if the event bus is unavailable.
+    }
     this.attachWindowListeners();
     // The page has no geometry before the first layout pass.
     this.scheduleMeasure(100);
@@ -52,9 +71,26 @@ struct Index {
   aboutToDisappear(): void {
     this.clearRetryTimer();
     this.clearMeasureTimer();
+    try {
+      emitter.off(JOPLIN_THEME_EVENT_ID, this.onThemeEvent);
+    } catch (error) {
+      // Nothing to release when registration failed.
+    }
     this.mainWindow?.off('avoidAreaChange', this.onWindowAreaChange);
     this.mainWindow?.off('windowRectChange', this.onWindowAreaChange);
     this.mainWindow?.off('windowSizeChange', this.onWindowAreaChange);
+  }
+
+  private systemBackgroundColor(): string {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      if (context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK) {
+        return '#1D2024';
+      }
+    } catch (error) {
+      // Fall through to the light start-window colour.
+    }
+    return '#FFFFFF';
   }
 
   onPageShow(): void {
@@ -200,6 +236,7 @@ struct Index {
     .height('100%')
     .width('100%')
     .id(ROOT_ID)
+    .backgroundColor(this.rootBackground)
     .padding({ top: this.topInsetVp })
   }
 }

@@ -12,6 +12,7 @@
 
 import { AnyThreadTurboModule, AnyThreadTurboModuleContext } from '@rnoh/react-native-openharmony/ts';
 import window from '@ohos.window';
+import { publishJoplinTheme } from './JoplinThemeEvent';
 
 export class JoplinSystemBarsModule extends AnyThreadTurboModule {
   public static readonly NAME = 'JoplinSystemBars';
@@ -23,6 +24,9 @@ export class JoplinSystemBarsModule extends AnyThreadTurboModule {
   public setThemeBackground(backgroundColor: string, isDark: boolean): void {
     const contentColor = isDark ? '#FFFFFF' : '#000000';
     this.ctx.logger.info(`[JoplinBars] theme backgroundColor=${backgroundColor} isDark=${isDark}`);
+    // The status-bar strip in an immersive window is painted by pages/Index.ets;
+    // this is the only channel that carries the exact theme colour to it.
+    publishJoplinTheme(backgroundColor);
     window.getLastWindow(this.ctx.uiAbilityContext).then((mainWindow) => {
       mainWindow.setWindowSystemBarProperties({
         statusBarColor: backgroundColor,
