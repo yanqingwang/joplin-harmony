@@ -15,9 +15,9 @@ export default class EntryAbility extends RNAbility {
   // window manager to reserve the system bars so the RN surface starts below
   // the status bar: setWindowLayoutFullScreen(false) for a normal main window,
   // and a visible title bar for the free-window model, where that call is
-  // documented to be a no-op. pages/Index.ets still pads the RN surface if the
-  // window reports immersive layout, so a mode we cannot leave (or an OS that
-  // ignores both requests) cannot put content under the bar either.
+  // documented to be a no-op. pages/Index.ets still pads the RN surface by the
+  // window avoid areas, so a mode we cannot leave (or an OS that ignores both
+  // requests) cannot put content under the bar either.
   // The bar itself must stay visually integrated (UX standard 2.2.6): an opaque
   // colour matching the white start window, never transparent — transparency
   // renders as a separate dark strip and reads as a "cut" between the bar and

@@ -10,19 +10,29 @@
 // top inset would shift every screen down by a second status bar. Windows that
 // stay immersive (free-window state ignores the non-immersive request) are
 // handled natively by Index.ets, which pads the RN surface by the window avoid
-// area before any JS runs. The top inset is therefore always 0;
-// bottom/left/right are real and used as reported.
+// area before any JS runs. The top inset is therefore always 0.
+//
+// The bottom is different: the app draws edge to edge there, so it must keep
+// its own controls above the navigation bar. RNOH can report zero insets when
+// the values are first read before the window has finished laying out, and the
+// navigation indicator region is easy to miss entirely, which would leave
+// bottom toolbars and dialogs under the navigation bar. Clamp the bottom to the
+// HarmonyOS navigation region (28 vp — AppGallery rejects bottom controls that
+// avoid it by less than 28 vp), keep larger real values as reported, and
+// re-read after the first frame.
 const React = require('react');
-const { DeviceEventEmitter, Dimensions, TurboModuleRegistry, useWindowDimensions, View } = require('react-native');
+const { AppState, DeviceEventEmitter, Dimensions, TurboModuleRegistry, useWindowDimensions, View } = require('react-native');
 
 const SAFE_AREA_CHANGE_EVENT = 'SAFE_AREA_INSETS_CHANGE';
+const MIN_BOTTOM_INSET = 30;
 
 const normalizeInsets = (value) => {
 	if (!value || typeof value.top !== 'number') return null;
+	const bottom = typeof value.bottom === 'number' ? value.bottom : 0;
 	return {
 		top: 0,
 		right: typeof value.right === 'number' ? value.right : 0,
-		bottom: typeof value.bottom === 'number' ? value.bottom : 0,
+		bottom: Math.max(bottom, MIN_BOTTOM_INSET),
 		left: typeof value.left === 'number' ? value.left : 0,
 	};
 };
@@ -35,7 +45,7 @@ const getInsets = () => {
 	} catch (error) {
 		// Module unavailable (tests or a different RNOH version): fall back.
 	}
-	return { top: 0, right: 0, bottom: 0, left: 0 };
+	return { top: 0, right: 0, bottom: MIN_BOTTOM_INSET, left: 0 };
 };
 
 const getFrame = () => {
@@ -56,6 +66,21 @@ const SafeAreaProvider = ({ children }) => {
 			if (nextInsets) setInsets(nextInsets);
 		});
 		return () => subscription.remove();
+	}, []);
+
+	// The first read can happen before the window manager knows the system bar
+	// sizes; re-read once the app is running and whenever it returns to the
+	// foreground.
+	React.useEffect(() => {
+		const refresh = () => setInsets(getInsets());
+		const timer = setTimeout(refresh, 1000);
+		const subscription = AppState.addEventListener('change', (state) => {
+			if (state === 'active') refresh();
+		});
+		return () => {
+			clearTimeout(timer);
+			subscription.remove();
+		};
 	}, []);
 
 	React.useEffect(() => {

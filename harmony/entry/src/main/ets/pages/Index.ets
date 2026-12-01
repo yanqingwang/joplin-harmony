@@ -15,53 +15,110 @@ import {
   ResourceJSBundleProvider,
   RNOHCoreContext
 } from '@rnoh/react-native-openharmony';
-import { deviceInfo } from '@kit.BasicServicesKit';
 import window from '@ohos.window';
 import { getRNOHPackages } from '../PackageProvider';
+
+const ROOT_ID = 'joplinRoot';
 
 @Entry
 @Component
 struct Index {
   @StorageLink('RNOHCoreContext') private rnohCoreContext: RNOHCoreContext | undefined = undefined;
 
-  // AppGallery rejects controls drawn under the status bar. A plain main window
-  // already lays out below the bar, but immersive layout — a free window, or an
-  // OS version that ignores EntryAbility's non-immersive request — lets RN
-  // content reach the window top, where the DropdownAlert banner then sits
-  // under the status bar. Padding the RN surface here is a layout guarantee
-  // that does not depend on JS insets or their timing.
+  // AppGallery rejects controls drawn under the status bar. Whether the window
+  // overlaps the bar is not reliably reported by isImmersiveLayout() — it can
+  // return false for a window that still extends under the bar (free windows,
+  // PC mode) — and the avoid areas report the status bar even when the window
+  // already lays out below it. The page's own top edge is the one reliable
+  // measurement: the status bar only needs padding when the page starts above
+  // the bar's bottom edge.
   @State private topInsetVp: number = 0;
   private mainWindow: window.Window | undefined = undefined;
+  private connecting: boolean = false;
+  private retryCount: number = 0;
+  private retryTimer: number = -1;
+  private measureTimer: number = -1;
   private onWindowAreaChange = () => {
     this.updateTopInset();
+    this.scheduleMeasure(100);
   };
 
   aboutToAppear(): void {
     this.attachWindowListeners();
+    // The page has no geometry before the first layout pass.
+    this.scheduleMeasure(100);
   }
 
   aboutToDisappear(): void {
+    this.clearRetryTimer();
+    this.clearMeasureTimer();
     this.mainWindow?.off('avoidAreaChange', this.onWindowAreaChange);
     this.mainWindow?.off('windowRectChange', this.onWindowAreaChange);
     this.mainWindow?.off('windowSizeChange', this.onWindowAreaChange);
   }
 
   onPageShow(): void {
-    this.updateTopInset();
+    if (this.mainWindow) {
+      this.updateTopInset();
+    } else {
+      this.attachWindowListeners();
+    }
+    this.scheduleMeasure(100);
   }
 
-  private async attachWindowListeners(): Promise<void> {
-    try {
-      const mainWindow = await window.getLastWindow(getContext(this));
+  private attachWindowListeners(): void {
+    if (this.connecting || this.mainWindow) return;
+    this.connecting = true;
+    window.getLastWindow(getContext(this)).then((mainWindow) => {
+      this.connecting = false;
       this.mainWindow = mainWindow;
       // Compute before subscribing: a rejected listener registration must not
       // leave an immersive window without its padding.
       this.updateTopInset();
-      mainWindow.on('avoidAreaChange', this.onWindowAreaChange);
-      mainWindow.on('windowRectChange', this.onWindowAreaChange);
-      mainWindow.on('windowSizeChange', this.onWindowAreaChange);
-    } catch (error) {
-      // Window unavailable: keep the inset at 0, RNOH still reports insets.
+      try {
+        mainWindow.on('avoidAreaChange', this.onWindowAreaChange);
+        mainWindow.on('windowRectChange', this.onWindowAreaChange);
+        mainWindow.on('windowSizeChange', this.onWindowAreaChange);
+      } catch (error) {
+        // Event registration missing on this platform build; onPageShow still
+        // re-checks whenever the page becomes visible.
+      }
+    }).catch(() => {
+      this.connecting = false;
+      // The window is not registered yet when the page first appears — retry
+      // instead of leaving the surface unpadded for the whole session.
+      this.scheduleWindowRetry();
+    });
+  }
+
+  private scheduleWindowRetry(): void {
+    if (this.retryTimer !== -1 || this.retryCount >= 10) return;
+    this.retryCount++;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = -1;
+      this.attachWindowListeners();
+    }, 500);
+  }
+
+  private clearRetryTimer(): void {
+    if (this.retryTimer !== -1) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = -1;
+    }
+  }
+
+  private scheduleMeasure(delayMs: number): void {
+    this.clearMeasureTimer();
+    this.measureTimer = setTimeout(() => {
+      this.measureTimer = -1;
+      this.updateTopInset();
+    }, delayMs);
+  }
+
+  private clearMeasureTimer(): void {
+    if (this.measureTimer !== -1) {
+      clearTimeout(this.measureTimer);
+      this.measureTimer = -1;
     }
   }
 
@@ -69,24 +126,26 @@ struct Index {
     const mainWindow = this.mainWindow;
     if (!mainWindow) return;
     try {
-      // Only immersive layout can overlap system UI. Avoid areas keep
-      // reporting the status bar in non-immersive layout, so padding
-      // unconditionally would add a second status bar worth of empty space.
-      const immersive = deviceInfo.sdkApiVersion >= 20 && mainWindow.isImmersiveLayout();
-      if (immersive) {
-        const systemArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
-        const cutoutArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT);
-        const insetPx = Math.max(
-          systemArea.topRect.top + systemArea.topRect.height,
-          cutoutArea.topRect.top + cutoutArea.topRect.height,
-        );
-        this.topInsetVp = this.getUIContext().px2vp(insetPx);
-      } else {
-        this.topInsetVp = 0;
+      const systemArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+      const cutoutArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT);
+      const barBottomPx = Math.max(
+        systemArea.topRect.top + systemArea.topRect.height,
+        cutoutArea.topRect.top + cutoutArea.topRect.height,
+      );
+      let pageTopPx: number;
+      try {
+        pageTopPx = this.getUIContext().getComponentUtils().getRectangleById(ROOT_ID).windowOffset.y;
+      } catch (error) {
+        // No geometry yet (first frames): keep the current inset and let the
+        // scheduled re-measure decide once layout exists.
+        return;
       }
-      console.info(`[JoplinWindow] immersive=${immersive} topInsetVp=${this.topInsetVp}`);
+      const insetPx = Math.max(0, barBottomPx - pageTopPx);
+      this.topInsetVp = this.getUIContext().px2vp(insetPx);
+      console.info(`[JoplinWindow] barBottomPx=${barBottomPx} pageTopPx=${pageTopPx} topInsetVp=${this.topInsetVp}`);
     } catch (error) {
-      this.topInsetVp = 0;
+      // Keep the last known inset: a transient window failure must not remove
+      // the padding that is keeping content below the bar.
     }
   }
 
@@ -140,6 +199,7 @@ struct Index {
     }
     .height('100%')
     .width('100%')
+    .id(ROOT_ID)
     .padding({ top: this.topInsetVp })
   }
 }
