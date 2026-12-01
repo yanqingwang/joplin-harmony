@@ -34,6 +34,7 @@ export class JoplinI18nModule extends AnyThreadTurboModule {
 
   public getLocales(): string {
     const tag = i18n.System.getSystemLanguage();
+    this.ctx.logger.info(`[JoplinI18n] getLocales -> ${tag}`);
     return JSON.stringify([JoplinI18nModule.toLocaleInfo(tag)]);
   }
 }

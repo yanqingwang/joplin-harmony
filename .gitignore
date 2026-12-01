@@ -80,6 +80,7 @@ packages/generator-joplin/generators/app/templates/script/publish/dist/
 harmony-shell/App.js
 harmony-shell/specs/NativeJoplinCrypto.js
 harmony-shell/specs/NativeJoplinFileSystem.js
+harmony-shell/specs/NativeJoplinI18n.js
 harmony-shell/specs/NativeJoplinSQLite.js
 harmony-shell/specs/NativeJoplinSystemBars.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/debug/entry/src/main/ets/PackageProvider.js
@@ -112,6 +113,7 @@ harmony/entry/src/main/ets/codegen/generated/components/ts.js
 harmony/entry/src/main/ets/codegen/generated/ts.js
 harmony/entry/src/main/ets/codegen/generated/turboModules/JoplinCrypto.js
 harmony/entry/src/main/ets/codegen/generated/turboModules/JoplinFileSystem.js
+harmony/entry/src/main/ets/codegen/generated/turboModules/JoplinI18n.js
 harmony/entry/src/main/ets/codegen/generated/turboModules/JoplinSQLite.js
 harmony/entry/src/main/ets/codegen/generated/turboModules/JoplinSystemBars.js
 harmony/entry/src/main/ets/codegen/generated/turboModules/ts.js
