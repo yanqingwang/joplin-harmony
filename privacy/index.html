@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joplin 鸿蒙版隐私政策</title>
+<meta name="description" content="Joplin 鸿蒙版用户隐私政策">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: #1f2329;
+    font-family: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font-size: 30px; line-height: 1.4; margin: 0 0 12px; font-weight: 600; }
+  .meta {
+    color: #5c6470;
+    font-size: 14px;
+    line-height: 1.9;
+    margin: 0 0 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #e5e8ec;
+  }
+  h2 { font-size: 22px; margin: 40px 0 12px; font-weight: 600; }
+  h3 { font-size: 17px; margin: 24px 0 8px; font-weight: 600; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 12px; padding-left: 24px; }
+  li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 15px; }
+  th, td { border: 1px solid #d9dde3; padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { background: #f5f7fa; font-weight: 600; }
+  footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid #e5e8ec;
+    color: #5c6470;
+    font-size: 14px;
+  }
+  a { color: #0a59f7; text-decoration: none; }
+  @media (max-width: 600px) {
+    main { padding: 32px 16px 48px; }
+    h1 { font-size: 24px; }
+    table { font-size: 14px; }
+    th, td { padding: 8px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Joplin 鸿蒙版隐私政策</h1>
+  <p class="meta">
+    更新日期：2026 年 12 月 2 日<br>
+    生效日期：2026 年 12 月 2 日<br>
+    文档版本：v1.0<br>
+    适用应用：Joplin 鸿蒙版 3.7.0（versionCode 30710，包名 com.heartroad.joplin）
+  </p>
+
+  <p>heart and road（以下简称“我们”）是 Joplin 鸿蒙版（以下简称“本应用”）的开发者。本应用基于开源项目 Joplin 构建，是一款本地优先的笔记与待办应用。我们深知个人信息对你的重要性，本政策说明本应用如何处理信息，以及你如何行使相关权利。</p>
+
+  <p>我们的核心承诺：</p>
+  <ul>
+    <li>本地优先：笔记、待办与附件默认仅保存在你的设备本地；</li>
+    <li>未经你的主动授权，我们不会将你的数据传输到任何服务器；</li>
+    <li>开发者不运营用于存储你笔记内容的服务器，不收集、不出售、不共享你的个人信息；</li>
+    <li>本应用不含广告、用户画像或统计分析 SDK。</li>
+  </ul>
+
+  <h2>一、我们处理的信息</h2>
+
+  <h3>1.1 保存在设备本地的数据</h3>
+  <p>你在本应用中创建的笔记、待办事项、标签、附件、应用设置，以及你配置的同步凭据。上述数据保存在 HarmonyOS 应用沙箱内，由你自行管理，我们无法访问。</p>
+
+  <h3>1.2 同步数据（可选，由你主动开启）</h3>
+  <p>本应用支持将笔记同步到你自行选择的服务器或网盘，包括 Joplin Cloud、Joplin Server、OneDrive、Dropbox、WebDAV、S3 兼容存储等。同步开启后，笔记与附件直接在你的设备与你选择的服务器之间传输；同步凭据仅保存在设备本地。第三方服务对数据的处理适用其各自的隐私政策。你可以开启端到端加密（E2EE），使服务器仅存储密文。</p>
+
+  <h3>1.3 网络连接</h3>
+  <ul>
+    <li>同步笔记、上传或下载附件；</li>
+    <li>如你开启“仅在 Wi-Fi 下同步”，读取当前网络连接类型；</li>
+    <li>你主动打开的帮助、插件或网页链接交由系统浏览器处理。</li>
+  </ul>
+  <p>本应用不进行广告投放、用户行为分析，也不自动上传崩溃日志（本版本未集成 Sentry 等崩溃上报 SDK）。</p>
+
+  <h3>1.4 系统权限</h3>
+  <p>本应用仅申请以下权限：</p>
+  <table>
+    <thead>
+      <tr><th>权限</th><th>用途</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>网络（ohos.permission.INTERNET）</td><td>同步与联网功能</td><td>关闭后无法同步或访问网络内容</td></tr>
+      <tr><td>振动（ohos.permission.VIBRATE）</td><td>操作与提醒的振动反馈</td><td>可在系统设置中管理</td></tr>
+    </tbody>
+  </table>
+  <p>本应用不申请定位、相机、麦克风、通讯录、日历、存储等敏感权限。导入、导出或分享文件时，由你通过系统文件选择器或分享面板主动选择文件与接收方。</p>
+
+  <h3>1.5 本地提醒</h3>
+  <p>待办提醒等通知在设备本地生成与处理，不涉及服务器。</p>
+
+  <h3>1.6 个人信息收集与使用清单</h3>
+  <table>
+    <thead>
+      <tr><th>处理场景</th><th>涉及的信息</th><th>处理目的</th><th>处理方式与位置</th><th>是否可选</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>笔记与待办</td><td>笔记、待办事项、标签、附件、应用设置</td><td>提供记录、检索与管理功能</td><td>仅存储于你的设备本地，开发者不访问</td><td>使用即产生，仅存本机</td></tr>
+      <tr><td>数据同步</td><td>笔记、待办事项、标签、附件、同步凭据</td><td>在你的多台设备之间同步数据</td><td>你的设备与你选择的同步服务器之间直接传输，可开启端到端加密</td><td>可选，由你主动开启</td></tr>
+      <tr><td>网络状态检测</td><td>当前网络连接类型</td><td>实现“仅在 Wi-Fi 下同步”</td><td>在设备本地读取，不上传</td><td>可选</td></tr>
+      <tr><td>振动反馈</td><td>不涉及个人信息</td><td>操作与提醒的触觉反馈</td><td>在设备本地完成</td><td>可选，可在系统设置中管理</td></tr>
+    </tbody>
+  </table>
+
+  <h2>二、我们不会收集的信息</h2>
+  <ul>
+    <li>姓名、手机号、身份证件号码、通讯录等身份信息；</li>
+    <li>精确地理位置（本应用未申请定位权限）；</li>
+    <li>广告标识符；</li>
+    <li>你在其他应用中的活动；</li>
+    <li>生物识别信息。</li>
+  </ul>
+
+  <h2>三、第三方服务与信息共享</h2>
+  <p>我们不会出售、出租或以其他方式向任何第三方提供你的个人信息。仅在你主动配置同步或使用系统分享时，数据才会发送给你选择的第三方。该第三方为独立的数据处理者，其隐私政策适用于其提供的服务。</p>
+  <table>
+    <thead>
+      <tr><th>接收方</th><th>共享场景</th><th>涉及的信息</th><th>目的</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>你选择的同步服务提供商（Joplin Cloud、Joplin Server、OneDrive、Dropbox、WebDAV、S3 兼容存储等）</td><td>你主动开启并配置同步</td><td>笔记、待办事项、标签、附件及同步所需凭据</td><td>在你选择的设备之间同步数据</td></tr>
+      <tr><td>你在系统分享面板中选择的接收方</td><td>你主动分享笔记或附件</td><td>你选择分享的内容</td><td>完成你发起的分享</td></tr>
+    </tbody>
+  </table>
+  <p>本应用使用的开源框架与组件（如 React Native、React Native OpenHarmony、ArkWeb）仅提供运行能力，不收集个人信息。如未来版本引入会收集个人信息的第三方 SDK，我们会在更新本政策的同时，在应用内以显著方式告知并征得你的同意。</p>
+
+  <h2>四、存储地点与保存期限</h2>
+  <ul>
+    <li>本地数据：存储于你的设备，直至你在应用内删除、清除应用数据或卸载本应用。</li>
+    <li>同步副本：存储于你选择的服务器，保存期限由你与该服务提供商决定。</li>
+    <li>开发者自身不存储你的笔记内容、附件或个人信息。</li>
+  </ul>
+
+  <h2>五、你的权利</h2>
+  <ul>
+    <li><strong>访问与导出</strong>：通过应用内的导出功能导出你的数据；同步数据可在同步服务商处导出。</li>
+    <li><strong>更正与删除</strong>：在应用内编辑或删除笔记与附件；卸载应用可清除本地数据。</li>
+    <li><strong>撤回同意</strong>：关闭同步或删除同步配置；系统权限可在 HarmonyOS 设置中管理。</li>
+    <li><strong>账号注销</strong>：本应用无自有账号体系。如你使用 Joplin Cloud 账号，请通过 Joplin Cloud 提供的渠道注销。</li>
+    <li><strong>投诉与举报</strong>：通过第十节的联系方式与我们联系。</li>
+  </ul>
+
+  <h2>六、未成年人保护</h2>
+  <p>本应用面向一般用户，不专门面向未满 14 周岁的儿童。我们不会主动收集未成年人个人信息。未成年人应在监护人指导下使用本应用。</p>
+
+  <h2>七、数据安全</h2>
+  <ul>
+    <li>应用数据受 HarmonyOS 应用沙箱隔离保护；</li>
+    <li>同步支持端到端加密（E2EE）；</li>
+    <li>同步凭据仅保存在设备本地；</li>
+    <li>互联网传输与存储不存在绝对安全，请妥善保管你的设备、同步账号与密码。</li>
+  </ul>
+
+  <h2>八、跨境传输</h2>
+  <p>你选择的同步服务器可能位于你所在国家或地区之外，此时数据会被传输至该服务器所在地。该传输由你主动发起，并受相应服务商的隐私政策约束。请在使用前确认符合你所在地的法律法规。</p>
+
+  <h2>九、本政策的更新</h2>
+  <p>我们可能适时更新本政策。重大变更将通过应用内提示或发布页面公告通知你。更新后的政策自公布之日起生效；如你继续使用本应用，即表示你接受更新后的政策。</p>
+
+  <h2>十、联系我们</h2>
+  <ul>
+    <li>开发者：heart and road</li>
+    <li>联系邮箱：<a href="mailto:wangyantsing@qq.com">wangyantsing@qq.com</a></li>
+    <li>我们将在收到你的请求后 15 个工作日内答复。</li>
+  </ul>
+
+  <footer>
+    文档版本 v1.0 · 更新日期 2026-12-02 · 适用于 Joplin 鸿蒙版 3.7.0（versionCode 30710）
+  </footer>
+</main>
+</body>
+</html>

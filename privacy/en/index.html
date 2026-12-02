@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joplin for HarmonyOS Privacy Policy</title>
+<meta name="description" content="Privacy Policy for Joplin for HarmonyOS">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: #1f2329;
+    font-family: "HarmonyOS Sans", "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font-size: 30px; line-height: 1.4; margin: 0 0 12px; font-weight: 600; }
+  .meta {
+    color: #5c6470;
+    font-size: 14px;
+    line-height: 1.9;
+    margin: 0 0 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #e5e8ec;
+  }
+  h2 { font-size: 22px; margin: 40px 0 12px; font-weight: 600; }
+  h3 { font-size: 17px; margin: 24px 0 8px; font-weight: 600; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 12px; padding-left: 24px; }
+  li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 15px; }
+  th, td { border: 1px solid #d9dde3; padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { background: #f5f7fa; font-weight: 600; }
+  footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid #e5e8ec;
+    color: #5c6470;
+    font-size: 14px;
+  }
+  a { color: #0a59f7; text-decoration: none; }
+  @media (max-width: 600px) {
+    main { padding: 32px 16px 48px; }
+    h1 { font-size: 24px; }
+    table { font-size: 14px; }
+    th, td { padding: 8px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Joplin for HarmonyOS Privacy Policy</h1>
+  <p class="meta">
+    Last updated: December 2, 2026<br>
+    Effective date: December 2, 2026<br>
+    Document version: v1.0<br>
+    Applies to: Joplin for HarmonyOS 3.7.0 (versionCode 30710, bundle name com.heartroad.joplin)
+  </p>
+
+  <p>heart and road ("we", "us") is the developer of Joplin for HarmonyOS (the "App"). The App is built on the open-source Joplin project and is a local-first note-taking and to-do application. We understand the importance of your personal information, and this policy explains how the App handles information and how you can exercise your rights.</p>
+
+  <p>Our core commitments:</p>
+  <ul>
+    <li>Local-first: notes, to-dos, and attachments are stored only on your device by default;</li>
+    <li>We do not transmit your data to any server without your explicit authorization;</li>
+    <li>We do not operate servers that store your note content, and we do not collect, sell, or share your personal information;</li>
+    <li>The App contains no advertising, user profiling, or analytics SDKs.</li>
+  </ul>
+
+  <h2>1. Information We Process</h2>
+
+  <h3>1.1 Data stored locally on your device</h3>
+  <p>Notes, to-dos, tags, attachments, app settings, and sync credentials that you create or configure in the App. This data is stored in the HarmonyOS app sandbox, managed by you, and inaccessible to us.</p>
+
+  <h3>1.2 Sync data (optional, enabled by you)</h3>
+  <p>The App can sync notes to a server or cloud storage of your choice, including Joplin Cloud, Joplin Server, OneDrive, Dropbox, WebDAV, and S3-compatible storage. Once sync is enabled, notes and attachments are transferred directly between your device and the server you selected; sync credentials are stored only on your device. Third-party services process data under their own privacy policies. You may enable end-to-end encryption (E2EE) so that the server stores only ciphertext.</p>
+
+  <h3>1.3 Network connections</h3>
+  <ul>
+    <li>Syncing notes and uploading or downloading attachments;</li>
+    <li>Reading the current network connection type if you enable "sync only over Wi-Fi";</li>
+    <li>Opening help, plugin, or web links you choose, which are handled by the system browser.</li>
+  </ul>
+  <p>The App does not serve ads, perform behavioral analytics, or automatically upload crash logs (this version does not integrate crash-reporting SDKs such as Sentry).</p>
+
+  <h3>1.4 System permissions</h3>
+  <p>The App requests only the following permissions:</p>
+  <table>
+    <thead>
+      <tr><th>Permission</th><th>Purpose</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Internet (ohos.permission.INTERNET)</td><td>Sync and network features</td><td>Sync and network content are unavailable if disabled</td></tr>
+      <tr><td>Vibration (ohos.permission.VIBRATE)</td><td>Haptic feedback for actions and reminders</td><td>Manageable in system settings</td></tr>
+    </tbody>
+  </table>
+  <p>The App does not request sensitive permissions such as location, camera, microphone, contacts, calendar, or storage. When you import, export, or share files, you select the files and recipients yourself through the system file picker or share sheet.</p>
+
+  <h3>1.5 Local reminders</h3>
+  <p>To-do reminders and similar notifications are generated and processed locally on your device and do not involve any server.</p>
+
+  <h3>1.6 Personal information collection and use</h3>
+  <table>
+    <thead>
+      <tr><th>Scenario</th><th>Information involved</th><th>Purpose</th><th>Method and location</th><th>Optional</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Notes and to-dos</td><td>Notes, to-dos, tags, attachments, app settings</td><td>Provide recording, search, and management features</td><td>Stored only on your device; inaccessible to the developer</td><td>Created by use; local only</td></tr>
+      <tr><td>Data sync</td><td>Notes, to-dos, tags, attachments, sync credentials</td><td>Sync data across your devices</td><td>Transferred directly between your device and the sync server you choose; end-to-end encryption supported</td><td>Optional; enabled by you</td></tr>
+      <tr><td>Network status detection</td><td>Current network connection type</td><td>Implement "sync only over Wi-Fi"</td><td>Read locally on the device; not uploaded</td><td>Optional</td></tr>
+      <tr><td>Haptic feedback</td><td>No personal information</td><td>Haptic feedback for actions and reminders</td><td>Performed locally on the device</td><td>Optional; manageable in system settings</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Information We Do Not Collect</h2>
+  <ul>
+    <li>Identity information such as your name, phone number, ID number, or contacts;</li>
+    <li>Precise location (the App does not request location permission);</li>
+    <li>Advertising identifiers;</li>
+    <li>Your activity in other applications;</li>
+    <li>Biometric information.</li>
+  </ul>
+
+  <h2>3. Third-Party Services and Information Sharing</h2>
+  <p>We do not sell, rent, or otherwise provide your personal information to any third party. Data is sent to a third party only when you actively configure sync or use the system share feature. That third party is an independent data controller and its privacy policy applies to its services.</p>
+  <table>
+    <thead>
+      <tr><th>Recipient</th><th>Scenario</th><th>Information involved</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>The sync provider you choose (Joplin Cloud, Joplin Server, OneDrive, Dropbox, WebDAV, S3-compatible storage, etc.)</td><td>You enable and configure sync</td><td>Notes, to-dos, tags, attachments, and sync credentials</td><td>Sync data across the devices you choose</td></tr>
+      <tr><td>The recipient you select in the system share sheet</td><td>You actively share a note or attachment</td><td>The content you choose to share</td><td>Complete the sharing you initiated</td></tr>
+    </tbody>
+  </table>
+  <p>The open-source frameworks and components used by the App (such as React Native, React Native OpenHarmony, and ArkWeb) provide runtime capabilities only and do not collect personal information. If a future version introduces a third-party SDK that collects personal information, we will update this policy and notify you prominently in the App before obtaining your consent.</p>
+
+  <h2>4. Storage Location and Retention</h2>
+  <ul>
+    <li>Local data: stored on your device until you delete it in the App, clear the App's data, or uninstall the App.</li>
+    <li>Synced copies: stored on the server you selected, for as long as you and that service provider determine.</li>
+    <li>We ourselves do not store your note content, attachments, or personal information.</li>
+  </ul>
+
+  <h2>5. Your Rights</h2>
+  <ul>
+    <li><strong>Access and export</strong>: export your data using the App's export features; synced data can be exported from your sync provider.</li>
+    <li><strong>Correction and deletion</strong>: edit or delete notes and attachments in the App; uninstalling the App clears local data.</li>
+    <li><strong>Withdraw consent</strong>: disable sync or delete your sync configuration; system permissions can be managed in HarmonyOS Settings.</li>
+    <li><strong>Account deletion</strong>: the App has no account system of its own. If you use a Joplin Cloud account, please delete it through the channels provided by Joplin Cloud.</li>
+    <li><strong>Complaints</strong>: contact us using the details in Section 10.</li>
+  </ul>
+
+  <h2>6. Protection of Minors</h2>
+  <p>The App is intended for general users and is not specifically directed at children under 14. We do not knowingly collect personal information from minors. Minors should use the App under the guidance of a guardian.</p>
+
+  <h2>7. Data Security</h2>
+  <ul>
+    <li>App data is protected by the HarmonyOS app sandbox;</li>
+    <li>Sync supports end-to-end encryption (E2EE);</li>
+    <li>Sync credentials are stored only on your device;</li>
+    <li>No method of transmission or storage over the Internet is absolutely secure. Please safeguard your device, sync account, and passwords.</li>
+  </ul>
+
+  <h2>8. Cross-Border Transfers</h2>
+  <p>The sync server you select may be located outside your country or region, in which case data will be transferred to that server's location. Such transfer is initiated by you and is subject to the relevant provider's privacy policy. Please ensure it complies with the laws and regulations applicable to you before use.</p>
+
+  <h2>9. Changes to This Policy</h2>
+  <p>We may update this policy from time to time. Material changes will be notified through an in-app prompt or an announcement on the release page. The updated policy takes effect on the date it is published; continued use of the App constitutes acceptance of the updated policy.</p>
+
+  <h2>10. Contact Us</h2>
+  <ul>
+    <li>Developer: heart and road</li>
+    <li>Contact email: <a href="mailto:wangyantsing@qq.com">wangyantsing@qq.com</a></li>
+    <li>We will respond to your request within 15 business days.</li>
+  </ul>
+
+  <footer>
+    Document version v1.0 · Last updated 2026-12-02 · Applies to Joplin for HarmonyOS 3.7.0 (versionCode 30710)
+  </footer>
+</main>
+</body>
+</html>
