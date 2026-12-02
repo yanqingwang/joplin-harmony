@@ -22,6 +22,7 @@ import { getRNOHPackages } from '../PackageProvider';
 import { JOPLIN_THEME_EVENT_ID } from '../joplin/JoplinThemeEvent';
 
 const ROOT_ID = 'joplinRoot';
+const THEME_COLOR_KEY = 'joplinStatusBarBackgroundColor';
 
 @Entry
 @Component
@@ -53,11 +54,12 @@ struct Index {
     const backgroundColor = eventData.data?.['backgroundColor'] as string | undefined;
     if (backgroundColor) {
       this.rootBackground = backgroundColor;
+      console.info(`[JoplinWindow] theme backgroundColor=${backgroundColor}`);
     }
   };
 
   aboutToAppear(): void {
-    this.rootBackground = this.systemBackgroundColor();
+    this.rootBackground = AppStorage.get<string>(THEME_COLOR_KEY) ?? this.systemBackgroundColor();
     try {
       emitter.on({ eventId: JOPLIN_THEME_EVENT_ID }, this.onThemeEvent);
     } catch (error) {
@@ -94,6 +96,10 @@ struct Index {
   }
 
   onPageShow(): void {
+    const storedColor = AppStorage.get<string>(THEME_COLOR_KEY);
+    if (storedColor) {
+      this.rootBackground = storedColor;
+    }
     if (this.mainWindow) {
       this.updateTopInset();
     } else {

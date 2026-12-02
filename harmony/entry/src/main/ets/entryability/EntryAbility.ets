@@ -9,6 +9,10 @@ import {RNAbility, RNOHCoreContext} from '@rnoh/react-native-openharmony';
 import {webview} from '@kit.ArkWeb';
 import {AbilityConstant, ConfigurationConstant, Want} from '@kit.AbilityKit';
 import window from '@ohos.window';
+import emitter from '@ohos.events.emitter';
+import { JOPLIN_THEME_EVENT_ID } from '../joplin/JoplinThemeEvent';
+
+const THEME_COLOR_KEY = 'joplinStatusBarBackgroundColor';
 
 export default class EntryAbility extends RNAbility {
   // AppGallery rejects packages whose status bar is painted as a separate strip
@@ -52,9 +56,9 @@ export default class EntryAbility extends RNAbility {
       // Immersive windows are padded natively by pages/Index.ets.
     }
     try {
-      // Free-window state ignores the call above; title bar visible means
-      // non-immersive there. A no-op outside free-window state.
-      windowInstance.setWindowDecorVisible(true);
+      // A visible decor strip would split the page from the status bar, which
+      // is exactly what AppGallery UX 2.2.6 rejects.
+      windowInstance.setWindowDecorVisible(false);
     } catch (error) {
       // Not supported outside free-window capable devices.
     }
@@ -62,6 +66,18 @@ export default class EntryAbility extends RNAbility {
 
   override onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     super.onCreate(want, launchParam);
+    try {
+      emitter.on({ eventId: JOPLIN_THEME_EVENT_ID }, (eventData: emitter.EventData) => {
+        const backgroundColor = eventData.data?.['backgroundColor'] as string | undefined;
+        if (backgroundColor) {
+          // AppStorage is shared by the UI thread here; pages/Index.ets reads
+          // the last theme colour when it is created or shown again.
+          AppStorage.setOrCreate(THEME_COLOR_KEY, backgroundColor);
+        }
+      });
+    } catch (error) {
+      // The event bus is optional; Index.ets still follows live events.
+    }
     // RNOH's HttpClient writes through WebCookieManager on the JS thread, which
     // initializes ArkWeb off the UI thread and leaves the engine unable to
     // create a browser. Initializing it here first keeps that path healthy.

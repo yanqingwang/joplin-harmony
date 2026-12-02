@@ -763,7 +763,8 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 	public render() {
 		if (this.props.appState !== 'ready') {
 			if (this.props.appState === 'error') {
-				return <View style={{ flex: 1, padding: 20, backgroundColor: '#fff', justifyContent: 'center' }}>
+				const errorBackground = themeStyle(this.props.themeId).backgroundColor;
+				return <View style={{ flex: 1, padding: 20, backgroundColor: errorBackground, justifyContent: 'center' }}>
 					<Text style={{ fontSize: 18, color: '#cc0000', fontWeight: 'bold' }}>Startup Error</Text>
 					<Text style={{ fontSize: 14, color: '#cc0000', marginTop: 10 }}>
 						{(globalThis as { __joplinLastError?: string }).__joplinLastError || 'Unknown error'}
@@ -774,7 +775,8 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 				</View>;
 			}
 
-			return <View style={{ flex: 1, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center' }}>
+			const loadingBackground = themeStyle(this.props.themeId).backgroundColor;
+			return <View style={{ flex: 1, backgroundColor: loadingBackground, justifyContent: 'center', alignItems: 'center' }}>
 				<ActivityIndicator accessibilityLabel={_('Loading...')} size="large" color="#2196F3" />
 				<Text style={{ fontSize: 14, color: '#666', marginTop: 10 }}>
 					{this.props.appState === 'initializing' ? 'Initializing...' : 'Starting...'}
