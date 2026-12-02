@@ -1,13 +1,15 @@
 /**
  * Applies the Joplin theme to the HarmonyOS system bars and window background.
  *
- * The status bar sits outside the RN surface and the navigation bar is painted
- * by the system (the app requests a non-immersive window), so neither follows
- * the React theme on its own: without this the bars stay white in dark mode and
- * read as a separate strip (AppGallery UX standard 2.2.6 / 2.2.1). The theme is
- * only known to JS, so Joplin reports it here whenever it changes; the same
- * colour is used for both bars, their content colour and the window background
- * so the bars always blend with the page.
+ * The window runs in the immersive layout: the status bar is transparent and
+ * the page paints that strip with the Joplin background colour, so the bar and
+ * page form one continuous surface (AppGallery UX standard 2.2.6). The
+ * navigation bar is still painted by the system, and neither bar follows the
+ * React theme on its own: without this the bars stay white in dark mode and
+ * read as a separate strip. The theme is only known to JS, so Joplin reports it
+ * here whenever it changes; the same colour is used for the navigation bar, both
+ * content colours and the window background so the bars always blend with the
+ * page.
  */
 
 import { AnyThreadTurboModule, AnyThreadTurboModuleContext } from '@rnoh/react-native-openharmony/ts';
@@ -29,7 +31,7 @@ export class JoplinSystemBarsModule extends AnyThreadTurboModule {
     publishJoplinTheme(backgroundColor);
     window.getLastWindow(this.ctx.uiAbilityContext).then((mainWindow) => {
       mainWindow.setWindowSystemBarProperties({
-        statusBarColor: backgroundColor,
+        statusBarColor: '#00000000',
         statusBarContentColor: contentColor,
         navigationBarColor: backgroundColor,
         navigationBarContentColor: contentColor,

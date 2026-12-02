@@ -11,18 +11,15 @@ import {AbilityConstant, ConfigurationConstant, Want} from '@kit.AbilityKit';
 import window from '@ohos.window';
 
 export default class EntryAbility extends RNAbility {
-  // AppGallery rejects packages whose controls overlap the status bar. Ask the
-  // window manager to reserve the system bars so the RN surface starts below
-  // the status bar: setWindowLayoutFullScreen(false) for a normal main window,
-  // and a visible title bar for the free-window model, where that call is
-  // documented to be a no-op. pages/Index.ets still pads the RN surface by the
-  // window avoid areas, so a mode we cannot leave (or an OS that ignores both
-  // requests) cannot put content under the bar either.
-  // The bar itself must stay visually integrated (UX standard 2.2.6): an opaque
-  // colour matching the white start window, never transparent — transparency
-  // renders as a separate dark strip and reads as a "cut" between the bar and
-  // the page. RN's <StatusBar backgroundColor> takes over with the theme colour
-  // once JS is up, keeping bar and page one continuous surface.
+  // AppGallery rejects packages whose status bar is painted as a separate strip
+  // and whose controls overlap the bar (UX standard 2.2.6 / 2.1.2.2). Run the
+  // window in the immersive layout and let the page paint the strip with the
+  // Joplin background colour (pages/Index.ets), so the bar and page are one
+  // continuous surface even when the window manager ignores the request (free
+  // windows). The page pads the RN surface by the window avoid areas, so content
+  // never sits under the bar. The status bar itself stays transparent so the
+  // page background shows through it; its content colour follows the system
+  // light/dark mode until JS reports the app theme.
   protected override async onWindowSetup(windowInstance: window.Window): Promise<void> {
     await super.onWindowSetup(windowInstance);
     // Each request is best-effort and independent: some devices reject some of
@@ -34,7 +31,7 @@ export default class EntryAbility extends RNAbility {
     const contentColor = isDark ? '#FFFFFF' : '#000000';
     try {
       await windowInstance.setWindowSystemBarProperties({
-        statusBarColor: backgroundColor,
+        statusBarColor: '#00000000',
         statusBarContentColor: contentColor,
         navigationBarColor: backgroundColor,
         navigationBarContentColor: contentColor,
@@ -43,14 +40,14 @@ export default class EntryAbility extends RNAbility {
       // Keep the system defaults for the bar colours.
     }
     try {
-      // Covers the status-bar strip of an immersive window and the launch frame;
+      // Shows through the transparent status bar and covers the launch frame;
       // the page takes over with the exact theme colour once JS reports it.
       windowInstance.setWindowBackgroundColor(backgroundColor);
     } catch (error) {
       // Not available on this platform build.
     }
     try {
-      await windowInstance.setWindowLayoutFullScreen(false);
+      await windowInstance.setWindowLayoutFullScreen(true);
     } catch (error) {
       // Immersive windows are padded natively by pages/Index.ets.
     }

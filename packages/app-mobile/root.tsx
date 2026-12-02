@@ -912,7 +912,7 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 						},
 					}}>
 						<DialogManager themeId={this.props.themeId}>
-							<StatusBar barStyle={statusBarStyle} {...((Platform.OS as string) === 'harmony' ? { backgroundColor: theme.backgroundColor } : null)} />
+							<StatusBar barStyle={statusBarStyle} />
 							<HarmonySystemBars backgroundColor={theme.backgroundColor} dark={theme.appearance === ThemeAppearance.Dark} />
 							<SafeAreaProvider>
 								<FocusControl.MainAppContent style={{ flex: 1 }}>
