@@ -2,23 +2,40 @@
  * Carries the Joplin theme colour from the JS side (worker thread) to the
  * window surface (UI thread).
  *
- * In immersive windows (the free-window model used by some foldables, where
- * setWindowLayoutFullScreen(false) is a no-op) the strip behind the status bar
- * is the page's own background, not statusBarColor. pages/Index.ets pads the RN
- * surface down by the bar height, so that strip is painted by the root Column.
- * The colour is only known to JS, and AppStorage does not cross ArkTS threads,
- * so the two sides agree on it through the process-wide event bus.
+ * The status bar and navigation bar are owned by the UI thread: window objects
+ * must not be mutated from an AnyThread TurboModule worker. JS only publishes
+ * the theme here; EntryAbility applies it to the main window, and
+ * pages/Index.ets paints the status-bar strip with the same colour.
  */
 
 import emitter from '@ohos.events.emitter';
 
 export const JOPLIN_THEME_EVENT_ID = 19024;
 
-export function publishJoplinTheme(backgroundColor: string): void {
+// The status-bar content colour must follow the colour that is actually drawn
+// under the bar, not the theme's light/dark label: custom themes can have a
+// light appearance with a dark background. The fallback is only used for
+// colour formats that cannot be parsed here (for example rgba()).
+export function statusBarContentColor(backgroundColor: string, fallbackDark: boolean): string {
+  const hex = backgroundColor.startsWith('#') ? backgroundColor.substring(1) : '';
+  if (hex.length === 6) {
+    const red = parseInt(hex.substring(0, 2), 16);
+    const green = parseInt(hex.substring(2, 4), 16);
+    const blue = parseInt(hex.substring(4, 6), 16);
+    if (!Number.isNaN(red) && !Number.isNaN(green) && !Number.isNaN(blue)) {
+      const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
+      return luminance < 0.5 ? '#FFFFFF' : '#000000';
+    }
+  }
+  return fallbackDark ? '#FFFFFF' : '#000000';
+}
+
+
+export function publishJoplinTheme(backgroundColor: string, isDark: boolean): void {
   try {
-    emitter.emit({ eventId: JOPLIN_THEME_EVENT_ID }, { data: { backgroundColor } });
+    emitter.emit({ eventId: JOPLIN_THEME_EVENT_ID }, { data: { backgroundColor, isDark } });
   } catch (error) {
-    // Window background colour covers the immersive strip on builds without
+    // The window background colour covers the immersive strip on builds without
     // the event bus; the two channels are redundant on purpose.
   }
 }

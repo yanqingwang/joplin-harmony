@@ -8,6 +8,7 @@
 import {
   AnyJSBundleProvider,
   FileJSBundleProvider,
+  JSBundleProvider,
   MetroJSBundleProvider,
   TraceJSBundleProviderDecorator,
   RNApp,
@@ -46,7 +47,21 @@ struct Index {
   private retryCount: number = 0;
   private retryTimer: number = -1;
   private measureTimer: number = -1;
+  private isFreeWindow: boolean = false;
   private onWindowAreaChange = () => {
+    this.updateTopInset();
+    this.scheduleMeasure(100);
+  };
+  private onFreeWindowModeChange = (isInFreeWindowMode: boolean) => {
+    this.isFreeWindow = isInFreeWindowMode;
+    const mainWindow = this.mainWindow;
+    if (mainWindow) {
+      // Free windows ignore setWindowLayoutFullScreen; leaving free-window
+      // mode needs the request again so the page returns to full-screen layout.
+      mainWindow.setWindowLayoutFullScreen(!isInFreeWindowMode).catch(() => {
+        // pages/Index.ets still measures the page edge below.
+      });
+    }
     this.updateTopInset();
     this.scheduleMeasure(100);
   };
@@ -57,6 +72,20 @@ struct Index {
       console.info(`[JoplinWindow] theme backgroundColor=${backgroundColor}`);
     }
   };
+
+  private bundleProviders(): JSBundleProvider[] {
+    const localProviders: JSBundleProvider[] = [
+      new FileJSBundleProvider('/data/storage/el2/base/files/bundle.harmony.js'),
+      new ResourceJSBundleProvider(this.rnohCoreContext!.uiAbilityContext.resourceManager, 'hermes_bundle.hbc'),
+      new ResourceJSBundleProvider(this.rnohCoreContext!.uiAbilityContext.resourceManager, 'bundle.harmony.js'),
+    ];
+    // Metro takes a full minute to time out on a device that is not running a
+    // dev server. AppGallery launches the release build in that state, so only
+    // put Metro first when the runtime is actually a debug build.
+    return this.rnohCoreContext?.isDebugModeEnabled
+      ? [new MetroJSBundleProvider(), ...localProviders]
+      : localProviders;
+  }
 
   aboutToAppear(): void {
     this.rootBackground = AppStorage.get<string>(THEME_COLOR_KEY) ?? this.systemBackgroundColor();
@@ -81,6 +110,7 @@ struct Index {
     this.mainWindow?.off('avoidAreaChange', this.onWindowAreaChange);
     this.mainWindow?.off('windowRectChange', this.onWindowAreaChange);
     this.mainWindow?.off('windowSizeChange', this.onWindowAreaChange);
+    this.mainWindow?.off('freeWindowModeChange', this.onFreeWindowModeChange);
   }
 
   private systemBackgroundColor(): string {
@@ -114,6 +144,12 @@ struct Index {
     window.getLastWindow(getContext(this)).then((mainWindow) => {
       this.connecting = false;
       this.mainWindow = mainWindow;
+      try {
+        this.isFreeWindow = mainWindow.isInFreeWindowMode();
+      } catch (error) {
+        // Method unavailable on older builds: fall back to the page-edge measurement.
+        this.isFreeWindow = false;
+      }
       // Compute before subscribing: a rejected listener registration must not
       // leave an immersive window without its padding.
       this.updateTopInset();
@@ -121,6 +157,7 @@ struct Index {
         mainWindow.on('avoidAreaChange', this.onWindowAreaChange);
         mainWindow.on('windowRectChange', this.onWindowAreaChange);
         mainWindow.on('windowSizeChange', this.onWindowAreaChange);
+        mainWindow.on('freeWindowModeChange', this.onFreeWindowModeChange);
       } catch (error) {
         // Event registration missing on this platform build; onPageShow still
         // re-checks whenever the page becomes visible.
@@ -167,6 +204,15 @@ struct Index {
   private updateTopInset(): void {
     const mainWindow = this.mainWindow;
     if (!mainWindow) return;
+    // In free-window mode the app window is already laid out below the system
+    // status bar (or its title bar handles it). Adding the status-bar height
+    // would create a blank strip at the top of the window, so the official
+    // free-window guidance is to clear the inset.
+    if (this.isFreeWindow) {
+      this.topInsetVp = 0;
+      console.info('[JoplinWindow] freeWindow=true topInsetVp=0');
+      return;
+    }
     try {
       const systemArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
       const cutoutArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT);
@@ -224,17 +270,7 @@ struct Index {
           },
           appKey: 'JoplinHarmony',
           jsBundleProvider: new TraceJSBundleProviderDecorator(
-            new AnyJSBundleProvider([
-              new MetroJSBundleProvider(),
-              /**
-               * NOTE: to load the bundle from file, place it in
-               * `/data/app/el2/100/base/com.rnoh.tester/files/bundle.harmony.js`
-               * on your device. The path mismatch is due to app sandboxing on OpenHarmony
-               */
-              new FileJSBundleProvider('/data/storage/el2/base/files/bundle.harmony.js'),
-              new ResourceJSBundleProvider(this.rnohCoreContext.uiAbilityContext.resourceManager, 'hermes_bundle.hbc'),
-              new ResourceJSBundleProvider(this.rnohCoreContext.uiAbilityContext.resourceManager, 'bundle.harmony.js')
-            ]),
+            new AnyJSBundleProvider(this.bundleProviders()),
             this.rnohCoreContext.logger),
         });
       }
@@ -242,7 +278,7 @@ struct Index {
     .height('100%')
     .width('100%')
     .id(ROOT_ID)
-    .backgroundColor(this.rootBackground)
+    .background(this.rootBackground)
     .padding({ top: this.topInsetVp })
   }
 }

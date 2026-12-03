@@ -1,19 +1,15 @@
 /**
- * Applies the Joplin theme to the HarmonyOS system bars and window background.
+ * Receives the Joplin theme from JS and forwards it to the UI thread.
  *
- * The window runs in the immersive layout: the status bar is transparent and
- * the page paints that strip with the Joplin background colour, so the bar and
- * page form one continuous surface (AppGallery UX standard 2.2.6). The
- * navigation bar is still painted by the system, and neither bar follows the
- * React theme on its own: without this the bars stay white in dark mode and
- * read as a separate strip. The theme is only known to JS, so Joplin reports it
- * here whenever it changes; the same colour is used for the navigation bar, both
- * content colours and the window background so the bars always blend with the
- * page.
+ * This module is an AnyThreadTurboModule, so its methods run on the worker
+ * thread. Window objects are UI-thread objects: calling window APIs here works
+ * on some HarmonyOS builds but is silently ignored or rejected on others
+ * (notably HarmonyOS 7 / free windows), which leaves the status bar with stale
+ * colours. EntryAbility owns the window and applies the theme on the UI thread;
+ * this module only publishes the colour over the process-wide event bus.
  */
 
 import { AnyThreadTurboModule, AnyThreadTurboModuleContext } from '@rnoh/react-native-openharmony/ts';
-import window from '@ohos.window';
 import { publishJoplinTheme } from './JoplinThemeEvent';
 
 export class JoplinSystemBarsModule extends AnyThreadTurboModule {
@@ -24,29 +20,10 @@ export class JoplinSystemBarsModule extends AnyThreadTurboModule {
   }
 
   public setThemeBackground(backgroundColor: string, isDark: boolean): void {
-    const contentColor = isDark ? '#FFFFFF' : '#000000';
     this.ctx.logger.info(`[JoplinBars] theme backgroundColor=${backgroundColor} isDark=${isDark}`);
-    // The status-bar strip in an immersive window is painted by pages/Index.ets;
-    // this is the only channel that carries the exact theme colour to it.
-    publishJoplinTheme(backgroundColor);
-    window.getLastWindow(this.ctx.uiAbilityContext).then((mainWindow) => {
-      mainWindow.setWindowSystemBarProperties({
-        statusBarColor: '#00000000',
-        statusBarContentColor: contentColor,
-        navigationBarColor: backgroundColor,
-        navigationBarContentColor: contentColor,
-      }).then(() => {
-        this.ctx.logger.info(`[JoplinBars] applied backgroundColor=${backgroundColor} isDark=${isDark}`);
-      }).catch((error: Error) => {
-        this.ctx.logger.error(`[JoplinBars] setWindowSystemBarProperties failed: ${JSON.stringify(error)}`);
-      });
-      try {
-        mainWindow.setWindowBackgroundColor(backgroundColor);
-      } catch (error) {
-        // The window background is only visible in immersive windows.
-      }
-    }).catch((error: Error) => {
-      this.ctx.logger.error(`[JoplinBars] getLastWindow failed: ${JSON.stringify(error)}`);
-    });
+    // EntryAbility applies the window colours on the UI thread, and
+    // pages/Index.ets paints the status-bar strip, so both surfaces change
+    // together and no worker-thread window call can race the UI.
+    publishJoplinTheme(backgroundColor, isDark);
   }
 }

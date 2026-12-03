@@ -914,7 +914,8 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 						},
 					}}>
 						<DialogManager themeId={this.props.themeId}>
-							<StatusBar barStyle={statusBarStyle} />
+							{/* HarmonyOS owns the status bar natively on the UI thread; mounting RN's StatusBar here would race it. */}
+							{(Platform.OS as string) !== 'harmony' && <StatusBar barStyle={statusBarStyle} />}
 							<HarmonySystemBars backgroundColor={theme.backgroundColor} dark={theme.appearance === ThemeAppearance.Dark} />
 							<SafeAreaProvider>
 								<FocusControl.MainAppContent style={{ flex: 1 }}>

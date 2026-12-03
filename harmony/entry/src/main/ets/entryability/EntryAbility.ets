@@ -10,46 +10,76 @@ import {webview} from '@kit.ArkWeb';
 import {AbilityConstant, ConfigurationConstant, Want} from '@kit.AbilityKit';
 import window from '@ohos.window';
 import emitter from '@ohos.events.emitter';
-import { JOPLIN_THEME_EVENT_ID } from '../joplin/JoplinThemeEvent';
+import {
+  JOPLIN_THEME_EVENT_ID,
+  statusBarContentColor,
+} from '../joplin/JoplinThemeEvent';
 
 const THEME_COLOR_KEY = 'joplinStatusBarBackgroundColor';
+const THEME_DARK_KEY = 'joplinStatusBarIsDark';
 
 export default class EntryAbility extends RNAbility {
   // AppGallery rejects packages whose status bar is painted as a separate strip
-  // and whose controls overlap the bar (UX standard 2.2.6 / 2.1.2.2). Run the
-  // window in the immersive layout and let the page paint the strip with the
-  // Joplin background colour (pages/Index.ets), so the bar and page are one
-  // continuous surface even when the window manager ignores the request (free
-  // windows). The page pads the RN surface by the window avoid areas, so content
-  // never sits under the bar. The status bar itself stays transparent so the
-  // page background shows through it; its content colour follows the system
-  // light/dark mode until JS reports the app theme.
+  // and whose controls overlap the bar (UX standard 2.2.6 / 2.1.2.2). The window
+  // is fully immersive, the status bar is transparent, and pages/Index.ets
+  // paints the strip with the Joplin background colour. The root page uses
+  // background() (not backgroundColor()), so the strip is still painted when a
+  // device or free-window state ignores the full-screen layout request.
+  //
+  // Window objects belong to the UI thread. The theme arrives from an
+  // AnyThread TurboModule on a worker, so it is applied here, on the UI thread,
+  // instead of inside the module. That removes the race with RN's StatusBar and
+  // the device-dependent failures of worker-thread window calls.
+  private joplinMainWindow: window.Window | undefined = undefined;
+  private pendingBackgroundColor: string | undefined = undefined;
+  private pendingIsDark: boolean = false;
+
+  private themeEventHandler = (eventData: emitter.EventData): void => {
+    const backgroundColor = eventData.data?.['backgroundColor'] as string | undefined;
+    const isDark = eventData.data?.['isDark'] as boolean | undefined ?? false;
+    if (!backgroundColor) return;
+    // AppStorage is shared by the UI thread here; pages/Index.ets reads the
+    // last theme colour when it is created or shown again.
+    AppStorage.setOrCreate(THEME_COLOR_KEY, backgroundColor);
+    AppStorage.setOrCreate(THEME_DARK_KEY, isDark);
+    this.applyTheme(backgroundColor, isDark);
+  };
+
+  private applyTheme(backgroundColor: string, isDark: boolean): void {
+    const mainWindow = this.joplinMainWindow;
+    if (!mainWindow) {
+      this.pendingBackgroundColor = backgroundColor;
+      this.pendingIsDark = isDark;
+      return;
+    }
+
+    this.pendingBackgroundColor = undefined;
+    this.pendingIsDark = isDark;
+    const contentColor = statusBarContentColor(backgroundColor, isDark);
+    mainWindow.setWindowSystemBarProperties({
+      statusBarColor: '#00000000',
+      statusBarContentColor: contentColor,
+      navigationBarColor: backgroundColor,
+      navigationBarContentColor: contentColor,
+    }).then(() => {
+      console.info(`[JoplinBars] applied backgroundColor=${backgroundColor} contentColor=${contentColor}`);
+    }).catch((error: Error) => {
+      console.error(`[JoplinBars] setWindowSystemBarProperties failed: ${JSON.stringify(error)}`);
+    });
+    try {
+      mainWindow.setWindowBackgroundColor(backgroundColor);
+    } catch (error) {
+      // The window background is only visible in immersive windows.
+    }
+  }
+
   protected override async onWindowSetup(windowInstance: window.Window): Promise<void> {
+    this.joplinMainWindow = windowInstance;
     await super.onWindowSetup(windowInstance);
-    // Each request is best-effort and independent: some devices reject some of
-    // them (e.g. 801 capability not supported), and a rejection must neither
-    // skip the remaining requests nor reject onWindowSetup — RNOH would then
-    // skip loadContent and leave a blank window.
     const isDark = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
-    const backgroundColor = isDark ? '#1D2024' : '#FFFFFF';
-    const contentColor = isDark ? '#FFFFFF' : '#000000';
-    try {
-      await windowInstance.setWindowSystemBarProperties({
-        statusBarColor: '#00000000',
-        statusBarContentColor: contentColor,
-        navigationBarColor: backgroundColor,
-        navigationBarContentColor: contentColor,
-      });
-    } catch (error) {
-      // Keep the system defaults for the bar colours.
-    }
-    try {
-      // Shows through the transparent status bar and covers the launch frame;
-      // the page takes over with the exact theme colour once JS reports it.
-      windowInstance.setWindowBackgroundColor(backgroundColor);
-    } catch (error) {
-      // Not available on this platform build.
-    }
+    const pendingBackgroundColor = this.pendingBackgroundColor;
+    const backgroundColor = pendingBackgroundColor ?? (isDark ? '#1D2024' : '#FFFFFF');
+    this.applyTheme(backgroundColor, pendingBackgroundColor ? this.pendingIsDark : isDark);
     try {
       await windowInstance.setWindowLayoutFullScreen(true);
     } catch (error) {
@@ -67,14 +97,7 @@ export default class EntryAbility extends RNAbility {
   override onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     super.onCreate(want, launchParam);
     try {
-      emitter.on({ eventId: JOPLIN_THEME_EVENT_ID }, (eventData: emitter.EventData) => {
-        const backgroundColor = eventData.data?.['backgroundColor'] as string | undefined;
-        if (backgroundColor) {
-          // AppStorage is shared by the UI thread here; pages/Index.ets reads
-          // the last theme colour when it is created or shown again.
-          AppStorage.setOrCreate(THEME_COLOR_KEY, backgroundColor);
-        }
-      });
+      emitter.on({ eventId: JOPLIN_THEME_EVENT_ID }, this.themeEventHandler);
     } catch (error) {
       // The event bus is optional; Index.ets still follows live events.
     }
@@ -82,6 +105,26 @@ export default class EntryAbility extends RNAbility {
     // initializes ArkWeb off the UI thread and leaves the engine unable to
     // create a browser. Initializing it here first keeps that path healthy.
     webview.WebviewController.initializeWebEngine();
+  }
+
+  override onForeground(): void {
+    super.onForeground();
+    // Re-assert the last theme after a resume. Some window states (free window,
+    // system dark-mode switches while backgrounded) reset system bar colours
+    // without telling the page.
+    const backgroundColor = AppStorage.get<string>(THEME_COLOR_KEY);
+    if (backgroundColor) {
+      this.applyTheme(backgroundColor, AppStorage.get<boolean>(THEME_DARK_KEY) ?? false);
+    }
+  }
+
+  override onDestroy(): void {
+    try {
+      emitter.off(JOPLIN_THEME_EVENT_ID, this.themeEventHandler);
+    } catch (error) {
+      // Registration may never have succeeded.
+    }
+    super.onDestroy();
   }
 
   // RNOH's RNAbility does not override UIAbility.onBackPressed, so the system
