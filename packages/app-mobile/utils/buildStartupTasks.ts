@@ -330,6 +330,18 @@ const buildStartupTasks = (
 		}
 	});
 	addTask('buildStartupTasks/import plugin assets', async () => {
+		// These assets are only needed when a note viewer starts; copying them
+		// before the first screen adds ~150ms to a clean-install cold start.
+		if ((Platform.OS as string) === 'harmony') {
+			setTimeout(async () => {
+				try {
+					await PluginAssetsLoader.instance().importAssets();
+				} catch (error) {
+					logger.error('Deferred plugin asset import failed', error as Error);
+				}
+			}, 1500);
+			return;
+		}
 		await PluginAssetsLoader.instance().importAssets();
 	});
 	addTask('buildStartupTasks/set up command & keymap services', async () => {
@@ -453,9 +465,11 @@ const buildStartupTasks = (
 		SearchEngine.instance().setLogger(reg.logger());
 		SearchEngine.instance().scheduleSyncTables();
 	});
-	addTask('buildStartupTasks/run migrations', async () => {
-		await MigrationService.instance().run();
-	});
+	if ((Platform.OS as string) !== 'harmony') {
+		addTask('buildStartupTasks/run migrations', async () => {
+			await MigrationService.instance().run();
+		});
+	}
 	addTask('buildStartupTasks/complete pending Joplin Cloud auth', async () => {
 		await completePendingAuthentication();
 	});

@@ -18,10 +18,13 @@ export const JOPLIN_THEME_EVENT_ID = 19024;
 // colour formats that cannot be parsed here (for example rgba()).
 export function statusBarContentColor(backgroundColor: string, fallbackDark: boolean): string {
   const hex = backgroundColor.startsWith('#') ? backgroundColor.substring(1) : '';
-  if (hex.length === 6) {
-    const red = parseInt(hex.substring(0, 2), 16);
-    const green = parseInt(hex.substring(2, 4), 16);
-    const blue = parseInt(hex.substring(4, 6), 16);
+  const expanded = hex.length === 3
+    ? hex.substring(0, 1) + hex.substring(0, 1) + hex.substring(1, 2) + hex.substring(1, 2) + hex.substring(2, 3) + hex.substring(2, 3)
+    : hex;
+  if (expanded.length === 6) {
+    const red = parseInt(expanded.substring(0, 2), 16);
+    const green = parseInt(expanded.substring(2, 4), 16);
+    const blue = parseInt(expanded.substring(4, 6), 16);
     if (!Number.isNaN(red) && !Number.isNaN(green) && !Number.isNaN(blue)) {
       const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
       return luminance < 0.5 ? '#FFFFFF' : '#000000';

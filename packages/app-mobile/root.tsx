@@ -2,7 +2,7 @@ import * as React from 'react';
 import PerformanceLogger from '@joplin/lib/PerformanceLogger';
 PerformanceLogger.onAppStartBegin();
 
-import setupQuickActions from './setupQuickActions';
+import setupQuickActions, { setupQuickActionsSupported } from './setupQuickActions';
 import AlarmService from '@joplin/lib/services/AlarmService';
 import Alarm from '@joplin/lib/models/Alarm';
 import time from '@joplin/lib/time';
@@ -118,6 +118,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import appReducer from './utils/appReducer';
 import SyncWizard from './components/SyncWizard/SyncWizard';
 import Synchronizer from '@joplin/lib/Synchronizer';
+import MigrationService from '@joplin/lib/services/MigrationService';
 
 const logger = Logger.create('root');
 const perfLogger = PerformanceLogger.create();
@@ -515,6 +516,16 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 				state: 'ready',
 			});
 
+			if ((Platform.OS as string) === 'harmony') {
+				setTimeout(async () => {
+					try {
+						await perfLogger.track('root/harmony legacy migrations', async () => MigrationService.instance().run());
+					} catch (error) {
+						logger.error('Deferred migration failed', error as Error);
+					}
+				}, 1000);
+			}
+
 			setTimeout(() => {
 				perfLogger.mark('Application is ready');
 			}, 50);
@@ -554,13 +565,17 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 		);
 		onSystemColorSchemeChange(Appearance.getColorScheme());
 
-		this.quickActionShortcutListener_ = await perfLogger.track('root/setupQuickActions',
-			() => setupQuickActions(this.props.dispatch),
-		);
+		this.quickActionShortcutListener_ = setupQuickActionsSupported()
+			? await perfLogger.track('root/setupQuickActions',
+				() => setupQuickActions(this.props.dispatch),
+			)
+			: null;
 
-		await perfLogger.track('root/setupNotifications',
-			() => setupNotifications(this.props.dispatch),
-		);
+		if ((Platform.OS as string) === 'android') {
+			await perfLogger.track('root/setupNotifications',
+				() => setupNotifications(this.props.dispatch),
+			);
+		}
 
 		this.keyboardShowListener_ = Keyboard.addListener('keyboardDidShow', () => {
 			this.props.dispatch({

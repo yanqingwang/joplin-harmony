@@ -73,13 +73,18 @@ export default class EntryAbility extends RNAbility {
     }
   }
 
+  private reapplyTheme = (): void => {
+    const backgroundColor = AppStorage.get<string>(THEME_COLOR_KEY);
+    if (backgroundColor) {
+      this.applyTheme(backgroundColor, AppStorage.get<boolean>(THEME_DARK_KEY) ?? false);
+    }
+  };
+
   protected override async onWindowSetup(windowInstance: window.Window): Promise<void> {
     this.joplinMainWindow = windowInstance;
     await super.onWindowSetup(windowInstance);
-    const isDark = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
-    const pendingBackgroundColor = this.pendingBackgroundColor;
-    const backgroundColor = pendingBackgroundColor ?? (isDark ? '#1D2024' : '#FFFFFF');
-    this.applyTheme(backgroundColor, pendingBackgroundColor ? this.pendingIsDark : isDark);
+    // Layout mode changes can reset the system bar colours, so apply the theme
+    // only after the immersive/decor requests have settled.
     try {
       await windowInstance.setWindowLayoutFullScreen(true);
     } catch (error) {
@@ -92,7 +97,23 @@ export default class EntryAbility extends RNAbility {
     } catch (error) {
       // Not supported outside free-window capable devices.
     }
+    const isDark = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    const pendingBackgroundColor = this.pendingBackgroundColor;
+    const backgroundColor = pendingBackgroundColor ?? (isDark ? '#1D2024' : '#FFFFFF');
+    this.applyTheme(backgroundColor, pendingBackgroundColor ? this.pendingIsDark : isDark);
+    try {
+      windowInstance.on('freeWindowModeChange', this.onFreeWindowModeChange);
+    } catch (error) {
+      // Older builds do not expose free-window mode changes.
+    }
   }
+
+  private onFreeWindowModeChange = (): void => {
+    this.reapplyTheme();
+    // The page requests full-screen when leaving free-window mode; re-assert
+    // the system bar colours after that layout request has been processed.
+    setTimeout(() => this.reapplyTheme(), 100);
+  };
 
   override onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     super.onCreate(want, launchParam);
@@ -103,8 +124,18 @@ export default class EntryAbility extends RNAbility {
     }
     // RNOH's HttpClient writes through WebCookieManager on the JS thread, which
     // initializes ArkWeb off the UI thread and leaves the engine unable to
-    // create a browser. Initializing it here first keeps that path healthy.
-    webview.WebviewController.initializeWebEngine();
+    // create a browser. Initialize it on the UI thread, but after the first
+    // screen: ArkWeb startup costs ~190ms and is not needed to draw the note
+    // list, and the first network request is the delayed initial sync.
+    setTimeout(() => {
+      const webEngineStart = Date.now();
+      try {
+        webview.WebviewController.initializeWebEngine();
+        console.info(`[JoplinBars] initializeWebEngine took ${Date.now() - webEngineStart}ms`);
+      } catch (error) {
+        console.error(`[JoplinBars] initializeWebEngine failed: ${JSON.stringify(error)}`);
+      }
+    }, 1500);
   }
 
   override onForeground(): void {
@@ -123,6 +154,11 @@ export default class EntryAbility extends RNAbility {
       emitter.off(JOPLIN_THEME_EVENT_ID, this.themeEventHandler);
     } catch (error) {
       // Registration may never have succeeded.
+    }
+    try {
+      this.joplinMainWindow?.off('freeWindowModeChange', this.onFreeWindowModeChange);
+    } catch (error) {
+      // The window may already be gone.
     }
     super.onDestroy();
   }

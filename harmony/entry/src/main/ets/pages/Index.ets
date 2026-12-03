@@ -75,8 +75,9 @@ struct Index {
 
   private bundleProviders(): JSBundleProvider[] {
     const localProviders: JSBundleProvider[] = [
-      new FileJSBundleProvider('/data/storage/el2/base/files/bundle.harmony.js'),
+      // Bytecode avoids parsing the 24 MB JS bundle on the startup path.
       new ResourceJSBundleProvider(this.rnohCoreContext!.uiAbilityContext.resourceManager, 'hermes_bundle.hbc'),
+      new FileJSBundleProvider('/data/storage/el2/base/files/bundle.harmony.js'),
       new ResourceJSBundleProvider(this.rnohCoreContext!.uiAbilityContext.resourceManager, 'bundle.harmony.js'),
     ];
     // Metro takes a full minute to time out on a device that is not running a
@@ -204,15 +205,11 @@ struct Index {
   private updateTopInset(): void {
     const mainWindow = this.mainWindow;
     if (!mainWindow) return;
-    // In free-window mode the app window is already laid out below the system
-    // status bar (or its title bar handles it). Adding the status-bar height
-    // would create a blank strip at the top of the window, so the official
-    // free-window guidance is to clear the inset.
-    if (this.isFreeWindow) {
-      this.topInsetVp = 0;
-      console.info('[JoplinWindow] freeWindow=true topInsetVp=0');
-      return;
-    }
+    // The page's own top edge decides the inset on every window mode. Free
+    // windows normally start below the system bar (barBottomPx <= pageTopPx),
+    // but HarmonyOS 7 can ignore the full-screen request in a free window and
+    // leave the page at y=0; assuming a free window is always unimmersived
+    // would put app controls under the status bar on Mate X6.
     try {
       const systemArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
       const cutoutArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT);
@@ -230,7 +227,7 @@ struct Index {
       }
       const insetPx = Math.max(0, barBottomPx - pageTopPx);
       this.topInsetVp = this.getUIContext().px2vp(insetPx);
-      console.info(`[JoplinWindow] barBottomPx=${barBottomPx} pageTopPx=${pageTopPx} topInsetVp=${this.topInsetVp}`);
+      console.info(`[JoplinWindow] freeWindow=${this.isFreeWindow} barBottomPx=${barBottomPx} pageTopPx=${pageTopPx} topInsetVp=${this.topInsetVp}`);
     } catch (error) {
       // Keep the last known inset: a transient window failure must not remove
       // the padding that is keeping content below the bar.

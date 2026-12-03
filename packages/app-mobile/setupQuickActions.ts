@@ -1,5 +1,6 @@
 import * as QuickActions from 'react-native-quick-actions';
 import { _ } from '@joplin/lib/locale';
+import { Platform } from 'react-native';
 import { Dispatch } from 'redux';
 import CommandService from '@joplin/lib/services/CommandService';
 import Logger from '@joplin/utils/Logger';
@@ -9,6 +10,12 @@ import { AttachFileAction } from './components/screens/Note/commands/attachFile'
 
 const logger = Logger.create('setupQuickActions');
 
+// HarmonyOS has no home-screen quick actions. Checking before this module is
+// called also avoids loading the React Native quick-actions bridge on startup.
+export const setupQuickActionsSupported = (): boolean => {
+	return (Platform.OS as string) !== 'harmony' && typeof QuickActions.setShortcutItems === 'function';
+};
+
 type TData = {
 	type: string;
 };
@@ -16,7 +23,7 @@ type TData = {
 export default async (dispatch: Dispatch) => {
 	const userInfo = { url: '' };
 
-	if (!QuickActions.setShortcutItems) {
+	if (!setupQuickActionsSupported()) {
 		logger.info('QuickActions unsupported');
 		return null;
 	}
