@@ -12,6 +12,11 @@ import emitter from '@ohos.events.emitter';
 
 export const JOPLIN_THEME_EVENT_ID = 19024;
 
+function channelLuminance(value: number): number {
+  const c = value / 255;
+  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
 // The status-bar content colour must follow the colour that is actually drawn
 // under the bar, not the theme's light/dark label: custom themes can have a
 // light appearance with a dark background. The fallback is only used for
@@ -21,13 +26,17 @@ export function statusBarContentColor(backgroundColor: string, fallbackDark: boo
   const expanded = hex.length === 3
     ? hex.substring(0, 1) + hex.substring(0, 1) + hex.substring(1, 2) + hex.substring(1, 2) + hex.substring(2, 3) + hex.substring(2, 3)
     : hex;
-  if (expanded.length === 6) {
+  if (expanded.length === 6 || expanded.length === 8) {
     const red = parseInt(expanded.substring(0, 2), 16);
     const green = parseInt(expanded.substring(2, 4), 16);
     const blue = parseInt(expanded.substring(4, 6), 16);
     if (!Number.isNaN(red) && !Number.isNaN(green) && !Number.isNaN(blue)) {
-      const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
-      return luminance < 0.5 ? '#FFFFFF' : '#000000';
+      const luminance = 0.2126 * channelLuminance(red) + 0.7152 * channelLuminance(green) + 0.0722 * channelLuminance(blue);
+      // Choose the higher-contrast option; the worst case over all backgrounds
+      // is sqrt(21) ≈ 4.58:1, safely above the AppGallery 3:1 threshold.
+      const contrastWhite = 1.05 / (luminance + 0.05);
+      const contrastBlack = (luminance + 0.05) / 0.05;
+      return contrastWhite >= contrastBlack ? '#FFFFFF' : '#000000';
     }
   }
   return fallbackDark ? '#FFFFFF' : '#000000';
