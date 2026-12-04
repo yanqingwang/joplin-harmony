@@ -10,7 +10,9 @@
  */
 
 import { AnyThreadTurboModule, AnyThreadTurboModuleContext } from '@rnoh/react-native-openharmony/ts';
+import { common } from '@kit.AbilityKit';
 import { publishJoplinTheme } from './JoplinThemeEvent';
+import { saveJoplinNativeTheme } from './JoplinThemePreferences';
 
 export class JoplinSystemBarsModule extends AnyThreadTurboModule {
   public static readonly NAME = 'JoplinSystemBars';
@@ -25,5 +27,8 @@ export class JoplinSystemBarsModule extends AnyThreadTurboModule {
     // pages/Index.ets paints the status-bar strip, so both surfaces change
     // together and no worker-thread window call can race the UI.
     publishJoplinTheme(backgroundColor, isDark);
+    // Persist the resolved theme so the next cold start paints the strip with
+    // this colour before JS is up (no system-mode mismatch at startup).
+    saveJoplinNativeTheme(this.ctx.uiAbilityContext as common.UIAbilityContext, backgroundColor, isDark);
   }
 }

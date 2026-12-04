@@ -21,6 +21,7 @@ import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import emitter from '@ohos.events.emitter';
 import { getRNOHPackages } from '../PackageProvider';
 import { JOPLIN_THEME_EVENT_ID } from '../joplin/JoplinThemeEvent';
+import { loadJoplinNativeTheme } from '../joplin/JoplinThemePreferences';
 
 const ROOT_ID = 'joplinRoot';
 const THEME_COLOR_KEY = 'joplinStatusBarBackgroundColor';
@@ -89,7 +90,7 @@ struct Index {
   }
 
   aboutToAppear(): void {
-    this.rootBackground = AppStorage.get<string>(THEME_COLOR_KEY) ?? this.systemBackgroundColor();
+    this.rootBackground = AppStorage.get<string>(THEME_COLOR_KEY) ?? this.initialBackgroundColor();
     try {
       emitter.on({ eventId: JOPLIN_THEME_EVENT_ID }, this.onThemeEvent);
     } catch (error) {
@@ -114,12 +115,11 @@ struct Index {
     this.mainWindow?.off('freeWindowModeChange', this.onFreeWindowModeChange);
   }
 
-  private systemBackgroundColor(): string {
+  private initialBackgroundColor(): string {
     try {
       const context = getContext(this) as common.UIAbilityContext;
-      if (context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK) {
-        return '#1D2024';
-      }
+      const isDark = context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+      return loadJoplinNativeTheme(context, isDark).backgroundColor;
     } catch (error) {
       // Fall through to the light start-window colour.
     }

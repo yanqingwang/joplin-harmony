@@ -14,6 +14,7 @@ import {
   JOPLIN_THEME_EVENT_ID,
   statusBarContentColor,
 } from '../joplin/JoplinThemeEvent';
+import { loadJoplinNativeTheme } from '../joplin/JoplinThemePreferences';
 
 const THEME_COLOR_KEY = 'joplinStatusBarBackgroundColor';
 const THEME_DARK_KEY = 'joplinStatusBarIsDark';
@@ -99,8 +100,13 @@ export default class EntryAbility extends RNAbility {
     }
     const isDark = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
     const pendingBackgroundColor = this.pendingBackgroundColor;
-    const backgroundColor = pendingBackgroundColor ?? (isDark ? '#1D2024' : '#FFFFFF');
-    this.applyTheme(backgroundColor, pendingBackgroundColor ? this.pendingIsDark : isDark);
+    // Use the persisted Joplin theme rather than the system colour mode: the JS
+    // theme can differ from the system mode (auto-detect off, custom preferred
+    // theme), and starting with the system colour left a mismatched strip above
+    // the page for the whole startup window (UX 2.2.6 "separately cut" bar).
+    const nativeTheme = loadJoplinNativeTheme(this.context, isDark);
+    const backgroundColor = pendingBackgroundColor ?? nativeTheme.backgroundColor;
+    this.applyTheme(backgroundColor, pendingBackgroundColor ? this.pendingIsDark : nativeTheme.isDark);
     try {
       windowInstance.on('freeWindowModeChange', this.onFreeWindowModeChange);
     } catch (error) {
