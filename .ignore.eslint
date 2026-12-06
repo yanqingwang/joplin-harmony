@@ -116,6 +116,7 @@ harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/debug/en
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/debug/entry/src/main/ets/joplin/JoplinSQLiteModule.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/debug/entry/src/main/ets/joplin/JoplinSystemBarsModule.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/debug/entry/src/main/ets/joplin/JoplinThemeEvent.js
+harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/debug/entry/src/main/ets/joplin/JoplinThemePreferences.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/debug/entry/src/main/ets/joplin/WebViewCompatPackage.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/debug/entry/src/main/ets/pages/Index.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/debug/entry/src/main/ets/workers/RNOHWorker.js
@@ -129,6 +130,7 @@ harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/release/
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/release/entry/src/main/ets/joplin/JoplinSQLiteModule.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/release/entry/src/main/ets/joplin/JoplinSystemBarsModule.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/release/entry/src/main/ets/joplin/JoplinThemeEvent.js
+harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/release/entry/src/main/ets/joplin/JoplinThemePreferences.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/release/entry/src/main/ets/joplin/WebViewCompatPackage.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/release/entry/src/main/ets/pages/Index.js
 harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule/release/entry/src/main/ets/workers/RNOHWorker.js

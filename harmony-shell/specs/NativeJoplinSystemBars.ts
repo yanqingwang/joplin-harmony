@@ -6,6 +6,7 @@ import { TurboModuleRegistry } from 'react-native';
 // they blend with the page instead of staying white in dark mode.
 export interface Spec extends TurboModule {
 	setThemeBackground(backgroundColor: string, isDark: boolean): void;
+	getStartupTheme(): string;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('JoplinSystemBars');

@@ -42,6 +42,9 @@ export function saveJoplinNativeTheme(context: common.UIAbilityContext, backgrou
 // it natively keeps the strip and the page identical from the first frame.
 // Falls back to the system-mode equivalent on a first launch, when nothing has
 // been persisted yet and the JS theme will auto-detect to the system mode.
+// The JS loading/error page resolves its own background through the same rule
+// (JoplinSystemBars.getStartupTheme), so the two surfaces agree even before the
+// settings have loaded.
 export function loadJoplinNativeTheme(context: common.UIAbilityContext, systemIsDark: boolean): JoplinNativeTheme {
   const fallback: JoplinNativeTheme = {
     backgroundColor: systemIsDark ? '#1D2024' : '#FFFFFF',

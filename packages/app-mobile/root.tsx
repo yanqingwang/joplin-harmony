@@ -138,7 +138,27 @@ const DropdownAlertWrapper = ({ alert }: DropdownAlertWrapperProps) => {
 
 interface JoplinSystemBarsModule {
 	setThemeBackground: (backgroundColor: string, dark: boolean)=> void;
+	getStartupTheme: ()=> string;
 }
+
+// The colour the native side painted the status-bar strip with at startup
+// (persisted theme, or the system-mode equivalent on a first launch). Cached at
+// module load: it must not change when setThemeBackground persists a new theme
+// later in the session.
+let harmonyStartupBackground: string|null = null;
+const getHarmonyStartupBackground = () => {
+	if (harmonyStartupBackground === null) {
+		harmonyStartupBackground = '';
+		try {
+			const systemBars = TurboModuleRegistry.get('JoplinSystemBars') as unknown as JoplinSystemBarsModule | null;
+			const theme = JSON.parse(systemBars?.getStartupTheme() ?? '') as { backgroundColor?: string };
+			harmonyStartupBackground = theme.backgroundColor ?? '';
+		} catch (error) {
+			logger.warn('getStartupTheme failed', error);
+		}
+	}
+	return harmonyStartupBackground;
+};
 
 // HarmonyOS paints the system bars outside the RN surface, so they must be told
 // the theme colour separately or they stay white in dark mode (AppGallery UX
@@ -777,8 +797,15 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 
 	public render() {
 		if (this.props.appState !== 'ready') {
+			// The loading/error page must match the strip the native side already
+			// painted (EntryAbility.onWindowSetup uses the persisted theme, or the
+			// system-mode equivalent on a first launch). Until SETTING_UPDATE_ALL
+			// arrives the redux theme is undefined and themeStyle falls back to
+			// Light — rendering that white page under a dark native strip is the
+			// "separately cut" status bar of UX 2.2.6.
+			const startupBackground = (Platform.OS as string) === 'harmony' && !this.props.themeId ? getHarmonyStartupBackground() : '';
 			if (this.props.appState === 'error') {
-				const errorBackground = themeStyle(this.props.themeId).backgroundColor;
+				const errorBackground = startupBackground || themeStyle(this.props.themeId).backgroundColor;
 				return <View style={{ flex: 1, padding: 20, backgroundColor: errorBackground, justifyContent: 'center' }}>
 					<Text style={{ fontSize: 18, color: '#cc0000', fontWeight: 'bold' }}>Startup Error</Text>
 					<Text style={{ fontSize: 14, color: '#cc0000', marginTop: 10 }}>
@@ -790,7 +817,7 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 				</View>;
 			}
 
-			const loadingBackground = themeStyle(this.props.themeId).backgroundColor;
+			const loadingBackground = startupBackground || themeStyle(this.props.themeId).backgroundColor;
 			return <View style={{ flex: 1, backgroundColor: loadingBackground, justifyContent: 'center', alignItems: 'center' }}>
 				<ActivityIndicator accessibilityLabel={_('Loading...')} size="large" color="#2196F3" />
 				<Text style={{ fontSize: 14, color: '#666', marginTop: 10 }}>

@@ -10,9 +10,9 @@
  */
 
 import { AnyThreadTurboModule, AnyThreadTurboModuleContext } from '@rnoh/react-native-openharmony/ts';
-import { common } from '@kit.AbilityKit';
+import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import { publishJoplinTheme } from './JoplinThemeEvent';
-import { saveJoplinNativeTheme } from './JoplinThemePreferences';
+import { loadJoplinNativeTheme, saveJoplinNativeTheme } from './JoplinThemePreferences';
 
 export class JoplinSystemBarsModule extends AnyThreadTurboModule {
   public static readonly NAME = 'JoplinSystemBars';
@@ -30,5 +30,15 @@ export class JoplinSystemBarsModule extends AnyThreadTurboModule {
     // Persist the resolved theme so the next cold start paints the strip with
     // this colour before JS is up (no system-mode mismatch at startup).
     saveJoplinNativeTheme(this.ctx.uiAbilityContext as common.UIAbilityContext, backgroundColor, isDark);
+  }
+
+  // The startup colour the UI thread already painted (EntryAbility.onWindowSetup).
+  // The JS loading/error page uses it as its background until the real settings
+  // load: redux starts with no theme and would otherwise render a white page
+  // under the dark strip — the "separately cut" status bar of UX 2.2.6.
+  public getStartupTheme(): string {
+    const context = this.ctx.uiAbilityContext as common.UIAbilityContext;
+    const isDark = context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    return JSON.stringify(loadJoplinNativeTheme(context, isDark));
   }
 }
