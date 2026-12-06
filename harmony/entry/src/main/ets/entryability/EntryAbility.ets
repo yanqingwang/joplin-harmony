@@ -8,6 +8,7 @@
 import {RNAbility, RNOHCoreContext} from '@rnoh/react-native-openharmony';
 import {webview} from '@kit.ArkWeb';
 import {AbilityConstant, ConfigurationConstant, Want} from '@kit.AbilityKit';
+import { display } from '@kit.ArkUI';
 import window from '@ohos.window';
 import emitter from '@ohos.events.emitter';
 import {
@@ -20,12 +21,20 @@ const THEME_COLOR_KEY = 'joplinStatusBarBackgroundColor';
 const THEME_DARK_KEY = 'joplinStatusBarIsDark';
 
 export default class EntryAbility extends RNAbility {
-  // AppGallery rejects packages whose status bar is painted as a separate strip
-  // and whose controls overlap the bar (UX standard 2.2.6 / 2.1.2.2). The window
-  // is fully immersive, the status bar is transparent, and pages/Index.ets
-  // paints the strip with the Joplin background colour. The root page uses
+  // AppGallery rejects packages whose status bar is painted as a separate strip,
+  // whose icons are unreadable, or whose bar has two different halves (UX
+  // standard 2.2.6). The window is fully immersive and pages/Index.ets paints
+  // the bar strip with the Joplin background colour. The root page uses
   // background() (not backgroundColor()), so the strip is still painted when a
-  // device or free-window state ignores the full-screen layout request.
+  // device or window mode ignores the full-screen layout request.
+  //
+  // A transparent bar is only correct while the app window itself covers the
+  // bar. Free-window and split-screen windows are narrower than the display, so
+  // a transparent bar exposes the wallpaper beside the window: the bar splits
+  // into two colours, the clock or the battery ends up on the wallpaper, and
+  // the reader can no longer see it. Those windows therefore get an opaque bar
+  // in the page colour, which keeps the whole bar one colour and keeps the
+  // black/white content colour valid from edge to edge.
   //
   // Window objects belong to the UI thread. The theme arrives from an
   // AnyThread TurboModule on a worker, so it is applied here, on the UI thread,
@@ -34,6 +43,7 @@ export default class EntryAbility extends RNAbility {
   private joplinMainWindow: window.Window | undefined = undefined;
   private pendingBackgroundColor: string | undefined = undefined;
   private pendingIsDark: boolean = false;
+  private geometryTimer: number = -1;
 
   private themeEventHandler = (eventData: emitter.EventData): void => {
     const backgroundColor = eventData.data?.['backgroundColor'] as string | undefined;
@@ -57,13 +67,14 @@ export default class EntryAbility extends RNAbility {
     this.pendingBackgroundColor = undefined;
     this.pendingIsDark = isDark;
     const contentColor = statusBarContentColor(backgroundColor, isDark);
+    const statusBarColor = this.statusBarBackgroundColor(mainWindow, backgroundColor);
     mainWindow.setWindowSystemBarProperties({
-      statusBarColor: '#00000000',
+      statusBarColor,
       statusBarContentColor: contentColor,
       navigationBarColor: backgroundColor,
       navigationBarContentColor: contentColor,
     }).then(() => {
-      console.info(`[JoplinBars] applied backgroundColor=${backgroundColor} contentColor=${contentColor}`);
+      console.info(`[JoplinBars] applied backgroundColor=${backgroundColor} statusBarColor=${statusBarColor} contentColor=${contentColor}`);
     }).catch((error: Error) => {
       console.error(`[JoplinBars] setWindowSystemBarProperties failed: ${JSON.stringify(error)}`);
     });
@@ -74,11 +85,53 @@ export default class EntryAbility extends RNAbility {
     }
   }
 
+  // The status bar is shared with whatever the window does not cover. A
+  // floating or split window leaves part of the bar over the wallpaper, so
+  // transparency would give the bar a wallpaper half with unreadable icons
+  // (UX 2.2.6, left/right colour difference). Only a window that spans the
+  // display and starts at its left edge can own a transparent bar.
+  private statusBarBackgroundColor(mainWindow: window.Window, backgroundColor: string): string {
+    let status = window.WindowStatusType.UNDEFINED;
+    let windowRect: window.Rect | undefined = undefined;
+    let displayWidth = 0;
+    try {
+      status = mainWindow.getWindowStatus();
+    } catch (error) {
+      // Fall back to the geometry below.
+    }
+    try {
+      windowRect = mainWindow.getWindowProperties().windowRect;
+      displayWidth = display.getDefaultDisplaySync().width;
+    } catch (error) {
+      // Without geometry, keep the bar opaque: a misdetected floating window
+      // must not leave the bar transparent over the wallpaper.
+      console.info(`[JoplinBars] window geometry unknown, opaque status bar`);
+      return backgroundColor;
+    }
+    const spansDisplay = windowRect.left <= 0 && windowRect.width >= displayWidth - 2;
+    const floating = status === window.WindowStatusType.FLOATING || status === window.WindowStatusType.SPLIT_SCREEN;
+    console.info(`[JoplinBars] windowStatus=${status} windowRect=${windowRect.left},${windowRect.top},${windowRect.width}x${windowRect.height} displayWidth=${displayWidth} spansDisplay=${spansDisplay} floating=${floating}`);
+    return spansDisplay && !floating ? '#00000000' : backgroundColor;
+  }
+
   private reapplyTheme = (): void => {
     const backgroundColor = AppStorage.get<string>(THEME_COLOR_KEY);
     if (backgroundColor) {
       this.applyTheme(backgroundColor, AppStorage.get<boolean>(THEME_DARK_KEY) ?? false);
     }
+  };
+
+  // Window mode and size changes can move the window off the status bar or back
+  // under it; the bar colour decision depends on that geometry, so re-evaluate
+  // it after the change has settled.
+  private onWindowGeometryChange = (): void => {
+    if (this.geometryTimer !== -1) {
+      clearTimeout(this.geometryTimer);
+    }
+    this.geometryTimer = setTimeout(() => {
+      this.geometryTimer = -1;
+      this.reapplyTheme();
+    }, 100);
   };
 
   protected override async onWindowSetup(windowInstance: window.Window): Promise<void> {
@@ -109,6 +162,8 @@ export default class EntryAbility extends RNAbility {
     this.applyTheme(backgroundColor, pendingBackgroundColor ? this.pendingIsDark : nativeTheme.isDark);
     try {
       windowInstance.on('freeWindowModeChange', this.onFreeWindowModeChange);
+      windowInstance.on('windowRectChange', this.onWindowGeometryChange);
+      windowInstance.on('windowSizeChange', this.onWindowGeometryChange);
     } catch (error) {
       // Older builds do not expose free-window mode changes.
     }
@@ -163,8 +218,14 @@ export default class EntryAbility extends RNAbility {
     }
     try {
       this.joplinMainWindow?.off('freeWindowModeChange', this.onFreeWindowModeChange);
+      this.joplinMainWindow?.off('windowRectChange', this.onWindowGeometryChange);
+      this.joplinMainWindow?.off('windowSizeChange', this.onWindowGeometryChange);
     } catch (error) {
       // The window may already be gone.
+    }
+    if (this.geometryTimer !== -1) {
+      clearTimeout(this.geometryTimer);
+      this.geometryTimer = -1;
     }
     super.onDestroy();
   }
