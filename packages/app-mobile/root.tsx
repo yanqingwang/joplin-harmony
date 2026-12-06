@@ -160,6 +160,25 @@ const getHarmonyStartupBackground = () => {
 	return harmonyStartupBackground;
 };
 
+// UX 2.1.4.1: body text needs 4.5:1 and titles 3:1 contrast against the page
+// background. The startup background may be dark while the redux theme is
+// still Light, so the palette must follow the actual background luminance.
+// Black/white body text is 4.58:1 in the worst case; the fixed tints below
+// are ≥4.5:1 body and ≥3:1 title on both backgrounds of their range.
+const LIGHT_STARTUP_PALETTE = { title: '#cc2b2b', body: '#333333', faded: '#555555', spinner: '#1565C0' };
+const DARK_STARTUP_PALETTE = { title: '#ff6659', body: '#dddddd', faded: '#9E9E9E', spinner: '#64B5F6' };
+
+const startupForeground = (background: string) => {
+	const match = /^#([0-9a-fA-F]{6})$/.exec(background);
+	if (!match) return LIGHT_STARTUP_PALETTE;
+	const lin = [0, 2, 4].map(i => {
+		const c = parseInt(match[1].slice(i, i + 2), 16) / 255;
+		return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+	});
+	const luminance = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+	return luminance < 0.5 ? DARK_STARTUP_PALETTE : LIGHT_STARTUP_PALETTE;
+};
+
 // HarmonyOS paints the system bars outside the RN surface, so they must be told
 // the theme colour separately or they stay white in dark mode (AppGallery UX
 // standard 2.2.6).
@@ -806,21 +825,23 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 			const startupBackground = (Platform.OS as string) === 'harmony' && !this.props.themeId ? getHarmonyStartupBackground() : '';
 			if (this.props.appState === 'error') {
 				const errorBackground = startupBackground || themeStyle(this.props.themeId).backgroundColor;
+				const fg = startupForeground(errorBackground);
 				return <View style={{ flex: 1, padding: 20, backgroundColor: errorBackground, justifyContent: 'center' }}>
-					<Text style={{ fontSize: 18, color: '#cc0000', fontWeight: 'bold' }}>Startup Error</Text>
-					<Text style={{ fontSize: 14, color: '#cc0000', marginTop: 10 }}>
+					<Text style={{ fontSize: 18, color: fg.title, fontWeight: 'bold' }}>Startup Error</Text>
+					<Text style={{ fontSize: 14, color: fg.body, marginTop: 10 }}>
 						{(globalThis as { __joplinLastError?: string }).__joplinLastError || 'Unknown error'}
 					</Text>
-					<Text style={{ fontSize: 12, color: '#666', marginTop: 10 }}>
+					<Text style={{ fontSize: 12, color: fg.faded, marginTop: 10 }}>
 						{(globalThis as { __joplinErrors?: string[] }).__joplinErrors?.slice(-5).join('\n---\n') || ''}
 					</Text>
 				</View>;
 			}
 
 			const loadingBackground = startupBackground || themeStyle(this.props.themeId).backgroundColor;
+			const fg = startupForeground(loadingBackground);
 			return <View style={{ flex: 1, backgroundColor: loadingBackground, justifyContent: 'center', alignItems: 'center' }}>
-				<ActivityIndicator accessibilityLabel={_('Loading...')} size="large" color="#2196F3" />
-				<Text style={{ fontSize: 14, color: '#666', marginTop: 10 }}>
+				<ActivityIndicator accessibilityLabel={_('Loading...')} size="large" color={fg.spinner} />
+				<Text style={{ fontSize: 14, color: fg.body, marginTop: 10 }}>
 					{this.props.appState === 'initializing' ? 'Initializing...' : 'Starting...'}
 				</Text>
 			</View>;
