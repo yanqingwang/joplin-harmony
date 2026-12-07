@@ -13,6 +13,7 @@ import window from '@ohos.window';
 import emitter from '@ohos.events.emitter';
 import {
   JOPLIN_THEME_EVENT_ID,
+  JOPLIN_WINDOW_METRICS_EVENT_ID,
   statusBarContentColor,
 } from '../joplin/JoplinThemeEvent';
 import { loadJoplinNativeTheme } from '../joplin/JoplinThemePreferences';
@@ -20,21 +21,38 @@ import { loadJoplinNativeTheme } from '../joplin/JoplinThemePreferences';
 const THEME_COLOR_KEY = 'joplinStatusBarBackgroundColor';
 const THEME_DARK_KEY = 'joplinStatusBarIsDark';
 
+// System bar colours are documented as #AARRGGBB. Six-digit theme colours are
+// accepted too, but some device builds treat a missing alpha as an invalid
+// value and keep the default translucent #66000000 strip. Always send an
+// explicit opaque alpha for bars that should not be transparent.
+function toArgbColor(color: string): string {
+  const hex = color.startsWith('#') ? color.substring(1) : '';
+  if (hex.length === 3) {
+    return `#FF${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}`;
+  }
+  if (hex.length === 6) {
+    return `#FF${hex}`;
+  }
+  return color;
+}
+
 export default class EntryAbility extends RNAbility {
   // AppGallery rejects packages whose status bar is painted as a separate strip,
   // whose icons are unreadable, or whose bar has two different halves (UX
-  // standard 2.2.6). The window is fully immersive and pages/Index.ets paints
-  // the bar strip with the Joplin background colour. The root page uses
-  // background() (not backgroundColor()), so the strip is still painted when a
-  // device or window mode ignores the full-screen layout request.
+  // standard 2.2.6). The bar is painted with the Joplin background colour so it
+  // matches the page top, and the black/white content colour is derived from
+  // that same colour.
   //
-  // A transparent bar is only correct while the app window itself covers the
-  // bar. Free-window and split-screen windows are narrower than the display, so
-  // a transparent bar exposes the wallpaper beside the window: the bar splits
-  // into two colours, the clock or the battery ends up on the wallpaper, and
-  // the reader can no longer see it. Those windows therefore get an opaque bar
-  // in the page colour, which keeps the whole bar one colour and keeps the
-  // black/white content colour valid from edge to edge.
+  // Transparent is only used when the window is actually laid out full screen,
+  // spans the whole display, is not floating/split, and pages/Index.ets measured
+  // the page starting at the display's top edge (so the page background covers
+  // the bar). In every other case - a window laid out below the status bar, a
+  // free/compat window narrower than the display, or a page whose top edge is
+  // not measured yet - a transparent bar would expose the wallpaper on part of
+  // the bar. That splits the bar into two colours and leaves the clock or
+  // battery on the wallpaper, so those cases use an opaque page colour instead.
+  // Opaque is only ever the same colour as the page below the bar, so it stays
+  // visually continuous either way.
   //
   // Window objects belong to the UI thread. The theme arrives from an
   // AnyThread TurboModule on a worker, so it is applied here, on the UI thread,
@@ -43,17 +61,38 @@ export default class EntryAbility extends RNAbility {
   private joplinMainWindow: window.Window | undefined = undefined;
   private pendingBackgroundColor: string | undefined = undefined;
   private pendingIsDark: boolean = false;
-  private geometryTimer: number = -1;
+  // Authoritative theme for every re-apply. Reading AppStorage from an event
+  // handler can see the previous theme (the theme event updates it first, but a
+  // metrics/foreground call can be queued before that), which painted a white
+  // content colour on a dark page for a frame.
+  private currentBackgroundColor: string | undefined = undefined;
+  private currentIsDark: boolean = false;
+  private applyRetryTimer: number = -1;
+  private applyRetryCount: number = 0;
+  // Page top edge in px, published by pages/Index.ets. -1 means "not measured
+  // yet"; the bar then stays opaque, which is always safe.
+  private pageTopPx: number = -1;
 
   private themeEventHandler = (eventData: emitter.EventData): void => {
     const backgroundColor = eventData.data?.['backgroundColor'] as string | undefined;
     const isDark = eventData.data?.['isDark'] as boolean | undefined ?? false;
     if (!backgroundColor) return;
+    this.currentBackgroundColor = backgroundColor;
+    this.currentIsDark = isDark;
     // AppStorage is shared by the UI thread here; pages/Index.ets reads the
     // last theme colour when it is created or shown again.
     AppStorage.setOrCreate(THEME_COLOR_KEY, backgroundColor);
     AppStorage.setOrCreate(THEME_DARK_KEY, isDark);
     this.applyTheme(backgroundColor, isDark);
+  };
+
+  private windowMetricsEventHandler = (eventData: emitter.EventData): void => {
+    const pageTopPx = eventData.data?.['pageTopPx'] as number | undefined;
+    if (typeof pageTopPx !== 'number') return;
+    this.pageTopPx = pageTopPx;
+    // The transparent/opaque decision depends on whether the page now covers
+    // the status bar, so re-apply the current theme with the new measurement.
+    this.reapplyTheme();
   };
 
   private applyTheme(backgroundColor: string, isDark: boolean): void {
@@ -68,16 +107,27 @@ export default class EntryAbility extends RNAbility {
     this.pendingIsDark = isDark;
     const contentColor = statusBarContentColor(backgroundColor, isDark);
     const statusBarColor = this.statusBarBackgroundColor(mainWindow, backgroundColor);
-    mainWindow.setWindowSystemBarProperties({
-      statusBarColor,
-      statusBarContentColor: contentColor,
-      navigationBarColor: backgroundColor,
-      navigationBarContentColor: contentColor,
-    }).then(() => {
-      console.info(`[JoplinBars] applied backgroundColor=${backgroundColor} statusBarColor=${statusBarColor} contentColor=${contentColor}`);
-    }).catch((error: Error) => {
-      console.error(`[JoplinBars] setWindowSystemBarProperties failed: ${JSON.stringify(error)}`);
-    });
+    const barColor = statusBarColor === '#00000000' ? statusBarColor : toArgbColor(statusBarColor);
+    try {
+      mainWindow.setWindowSystemBarProperties({
+        statusBarColor: barColor,
+        statusBarContentColor: toArgbColor(contentColor),
+        navigationBarColor: toArgbColor(backgroundColor),
+        navigationBarContentColor: toArgbColor(contentColor),
+      }).then(() => {
+        this.applyRetryCount = 0;
+        console.info(`[JoplinBars] applied backgroundColor=${backgroundColor} statusBarColor=${barColor} contentColor=${contentColor}`);
+      }).catch((error: Error) => {
+        console.error(`[JoplinBars] setWindowSystemBarProperties rejected: ${JSON.stringify(error)}`);
+        this.scheduleApplyRetry();
+      });
+    } catch (error) {
+      // The window can reject a system bar write synchronously (for example
+      // while a window mode change is in flight); retry instead of leaving the
+      // previous theme's colours on screen.
+      console.error(`[JoplinBars] setWindowSystemBarProperties threw: ${JSON.stringify(error)}`);
+      this.scheduleApplyRetry();
+    }
     try {
       mainWindow.setWindowBackgroundColor(backgroundColor);
     } catch (error) {
@@ -85,22 +135,37 @@ export default class EntryAbility extends RNAbility {
     }
   }
 
-  // The status bar is shared with whatever the window does not cover. A
-  // floating or split window leaves part of the bar over the wallpaper, so
-  // transparency would give the bar a wallpaper half with unreadable icons
-  // (UX 2.2.6, left/right colour difference). Only a window that spans the
-  // display and starts at its left edge can own a transparent bar.
+  private scheduleApplyRetry(): void {
+    if (this.applyRetryTimer !== -1 || this.applyRetryCount >= 5) return;
+    this.applyRetryCount++;
+    this.applyRetryTimer = setTimeout(() => {
+      this.applyRetryTimer = -1;
+      this.reapplyTheme();
+    }, 200);
+  }
+
+  // A transparent bar only works while the app window is laid out full screen,
+  // spans the whole display, and the page itself starts at the display's top
+  // edge so its background covers the bar. In every other case (window layout
+  // below the status bar, free window, split screen, compat window, geometry
+  // not measured yet) a transparent bar would expose the wallpaper on part of
+  // the bar: two colours across the bar and unreadable clock/battery icons
+  // (UX 2.2.6). Those cases get an opaque page colour instead, which is the
+  // same surface as the page below the bar and readable end to end.
   private statusBarBackgroundColor(mainWindow: window.Window, backgroundColor: string): string {
     let status = window.WindowStatusType.UNDEFINED;
     let windowRect: window.Rect | undefined = undefined;
     let displayWidth = 0;
+    let layoutFullScreen = false;
     try {
       status = mainWindow.getWindowStatus();
     } catch (error) {
-      // Fall back to the geometry below.
+      // Fall back to the properties below.
     }
     try {
-      windowRect = mainWindow.getWindowProperties().windowRect;
+      const properties = mainWindow.getWindowProperties();
+      windowRect = properties.windowRect;
+      layoutFullScreen = properties.isLayoutFullScreen;
       displayWidth = display.getDefaultDisplaySync().width;
     } catch (error) {
       // Without geometry, keep the bar opaque: a misdetected floating window
@@ -110,28 +175,19 @@ export default class EntryAbility extends RNAbility {
     }
     const spansDisplay = windowRect.left <= 0 && windowRect.width >= displayWidth - 2;
     const floating = status === window.WindowStatusType.FLOATING || status === window.WindowStatusType.SPLIT_SCREEN;
-    console.info(`[JoplinBars] windowStatus=${status} windowRect=${windowRect.left},${windowRect.top},${windowRect.width}x${windowRect.height} displayWidth=${displayWidth} spansDisplay=${spansDisplay} floating=${floating}`);
-    return spansDisplay && !floating ? '#00000000' : backgroundColor;
+    // pageTopPx < 1 means the page starts at (or above) the display's top edge,
+    // so the strip it paints behind the bar reaches both left and right edges.
+    const pageCoversBar = this.pageTopPx >= 0 && this.pageTopPx < 1;
+    console.info(`[JoplinBars] windowStatus=${status} windowRect=${windowRect.left},${windowRect.top},${windowRect.width}x${windowRect.height} displayWidth=${displayWidth} spansDisplay=${spansDisplay} floating=${floating} layoutFullScreen=${layoutFullScreen} pageTopPx=${this.pageTopPx} pageCoversBar=${pageCoversBar}`);
+    return layoutFullScreen && spansDisplay && !floating && pageCoversBar ? '#00000000' : backgroundColor;
   }
 
   private reapplyTheme = (): void => {
-    const backgroundColor = AppStorage.get<string>(THEME_COLOR_KEY);
+    const backgroundColor = this.currentBackgroundColor ?? AppStorage.get<string>(THEME_COLOR_KEY);
     if (backgroundColor) {
-      this.applyTheme(backgroundColor, AppStorage.get<boolean>(THEME_DARK_KEY) ?? false);
+      const isDark = this.currentBackgroundColor ? this.currentIsDark : AppStorage.get<boolean>(THEME_DARK_KEY) ?? false;
+      this.applyTheme(backgroundColor, isDark);
     }
-  };
-
-  // Window mode and size changes can move the window off the status bar or back
-  // under it; the bar colour decision depends on that geometry, so re-evaluate
-  // it after the change has settled.
-  private onWindowGeometryChange = (): void => {
-    if (this.geometryTimer !== -1) {
-      clearTimeout(this.geometryTimer);
-    }
-    this.geometryTimer = setTimeout(() => {
-      this.geometryTimer = -1;
-      this.reapplyTheme();
-    }, 100);
   };
 
   protected override async onWindowSetup(windowInstance: window.Window): Promise<void> {
@@ -143,6 +199,13 @@ export default class EntryAbility extends RNAbility {
       await windowInstance.setWindowLayoutFullScreen(true);
     } catch (error) {
       // Immersive windows are padded natively by pages/Index.ets.
+    }
+    try {
+      // The newer immersive-layout switch does not change window size and is
+      // the documented way to keep the page under the system bars on API 12+.
+      windowInstance.setImmersiveModeEnabledState(true);
+    } catch (error) {
+      // Not available on older builds; setWindowLayoutFullScreen already ran.
     }
     try {
       // A visible decor strip would split the page from the status bar, which
@@ -159,11 +222,12 @@ export default class EntryAbility extends RNAbility {
     // the page for the whole startup window (UX 2.2.6 "separately cut" bar).
     const nativeTheme = loadJoplinNativeTheme(this.context, isDark);
     const backgroundColor = pendingBackgroundColor ?? nativeTheme.backgroundColor;
-    this.applyTheme(backgroundColor, pendingBackgroundColor ? this.pendingIsDark : nativeTheme.isDark);
+    const isDarkTheme = pendingBackgroundColor ? this.pendingIsDark : nativeTheme.isDark;
+    this.currentBackgroundColor = backgroundColor;
+    this.currentIsDark = isDarkTheme;
+    this.applyTheme(backgroundColor, isDarkTheme);
     try {
       windowInstance.on('freeWindowModeChange', this.onFreeWindowModeChange);
-      windowInstance.on('windowRectChange', this.onWindowGeometryChange);
-      windowInstance.on('windowSizeChange', this.onWindowGeometryChange);
     } catch (error) {
       // Older builds do not expose free-window mode changes.
     }
@@ -180,6 +244,7 @@ export default class EntryAbility extends RNAbility {
     super.onCreate(want, launchParam);
     try {
       emitter.on({ eventId: JOPLIN_THEME_EVENT_ID }, this.themeEventHandler);
+      emitter.on({ eventId: JOPLIN_WINDOW_METRICS_EVENT_ID }, this.windowMetricsEventHandler);
     } catch (error) {
       // The event bus is optional; Index.ets still follows live events.
     }
@@ -201,31 +266,36 @@ export default class EntryAbility extends RNAbility {
 
   override onForeground(): void {
     super.onForeground();
+    // Re-assert the immersive layout as well as the colours: leaving the app in
+    // a free window or after a fold can reset the layout, and system bar
+    // colours only apply while the main window is full screen or maximized.
+    try {
+      this.joplinMainWindow?.setWindowLayoutFullScreen(true);
+      this.joplinMainWindow?.setImmersiveModeEnabledState(true);
+    } catch (error) {
+      // Older builds or a destroyed window: colours are still re-applied below.
+    }
     // Re-assert the last theme after a resume. Some window states (free window,
     // system dark-mode switches while backgrounded) reset system bar colours
     // without telling the page.
-    const backgroundColor = AppStorage.get<string>(THEME_COLOR_KEY);
-    if (backgroundColor) {
-      this.applyTheme(backgroundColor, AppStorage.get<boolean>(THEME_DARK_KEY) ?? false);
-    }
+    this.reapplyTheme();
   }
 
   override onDestroy(): void {
     try {
       emitter.off(JOPLIN_THEME_EVENT_ID, this.themeEventHandler);
+      emitter.off(JOPLIN_WINDOW_METRICS_EVENT_ID, this.windowMetricsEventHandler);
     } catch (error) {
       // Registration may never have succeeded.
     }
     try {
       this.joplinMainWindow?.off('freeWindowModeChange', this.onFreeWindowModeChange);
-      this.joplinMainWindow?.off('windowRectChange', this.onWindowGeometryChange);
-      this.joplinMainWindow?.off('windowSizeChange', this.onWindowGeometryChange);
     } catch (error) {
       // The window may already be gone.
     }
-    if (this.geometryTimer !== -1) {
-      clearTimeout(this.geometryTimer);
-      this.geometryTimer = -1;
+    if (this.applyRetryTimer !== -1) {
+      clearTimeout(this.applyRetryTimer);
+      this.applyRetryTimer = -1;
     }
     super.onDestroy();
   }
