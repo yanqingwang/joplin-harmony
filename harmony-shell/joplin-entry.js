@@ -13,16 +13,18 @@ const Root = require('../packages/app-mobile/root').default;
 // theme colour; the SafeEntry error page must use the same background or the
 // strip is "separately cut" (UX 2.2.6), and its text must clear UX 2.1.4.1
 // contrast on that background.
-const startupPalette = () => {
-	let background = '#ffffff';
-	try {
-		const systemBars = global.TurboModuleRegistry ?
-			global.TurboModuleRegistry.get('JoplinSystemBars') :
-			require('react-native').TurboModuleRegistry.get('JoplinSystemBars');
-		const theme = JSON.parse(systemBars?.getStartupTheme() ?? '');
-		if (theme && theme.backgroundColor) background = theme.backgroundColor;
-	} catch (error) {
-		// Keep the light fallback.
+const startupPalette = (initialPropsBackground) => {
+	let background = initialPropsBackground || '#ffffff';
+	if (!initialPropsBackground) {
+		try {
+			const systemBars = global.TurboModuleRegistry ?
+				global.TurboModuleRegistry.get('JoplinSystemBars') :
+				require('react-native').TurboModuleRegistry.get('JoplinSystemBars');
+			const theme = JSON.parse(systemBars?.getStartupTheme() ?? '');
+			if (theme && theme.backgroundColor) background = theme.backgroundColor;
+		} catch (error) {
+			// Keep the light fallback.
+		}
 	}
 	const match = /^#([0-9a-fA-F]{6})$/.exec(background);
 	if (!match) return { background, title: '#cc2b2b', body: '#333333', faded: '#555555' };
@@ -55,7 +57,7 @@ class SafeEntry extends React.Component {
 
 	render() {
 		if (this.state.error) {
-			const fg = startupPalette();
+			const fg = startupPalette(this.props && this.props.joplinStartupBackground);
 			return React.createElement(View,
 				{ style: { flex: 1, padding: 20, backgroundColor: fg.background, justifyContent: 'center' } },
 				React.createElement(Text, { style: { fontSize: 18, color: fg.title, fontWeight: 'bold' } },
@@ -66,7 +68,7 @@ class SafeEntry extends React.Component {
 					this.state.error?.stack || ''),
 			);
 		}
-		return React.createElement(Root);
+		return React.createElement(Root, this.props);
 	}
 }
 

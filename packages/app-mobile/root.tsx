@@ -146,7 +146,12 @@ interface JoplinSystemBarsModule {
 // module load: it must not change when setThemeBackground persists a new theme
 // later in the session.
 let harmonyStartupBackground: string|null = null;
-const getHarmonyStartupBackground = () => {
+const getHarmonyStartupBackground = (initialPropsBackground?: string) => {
+	// Native passes the colour synchronously with the root view, so it is always
+	// available before the first render; the TurboModule lookup below can lose a
+	// race with instance startup on a cold launch and would then render the
+	// loading page in the fallback Light theme under a dark strip.
+	if (initialPropsBackground) return initialPropsBackground;
 	if (harmonyStartupBackground === null) {
 		harmonyStartupBackground = '';
 		try {
@@ -157,7 +162,7 @@ const getHarmonyStartupBackground = () => {
 			logger.warn('getStartupTheme failed', error);
 		}
 	}
-	return harmonyStartupBackground;
+	return harmonyStartupBackground || '';
 };
 
 // UX 2.1.4.1: body text needs 4.5:1 and titles 3:1 contrast against the page
@@ -372,6 +377,9 @@ interface AppComponentProps {
 	routeName: string;
 	selectedFolderId: string;
 	appState: string;
+	// HarmonyOS only: the status-bar strip colour painted by the native shell,
+	// passed as an initial prop so the loading page never guesses it.
+	joplinStartupBackground?: string;
 	noteSideMenuOptions: SideMenuContentOptions;
 	disableSideMenuGestures: boolean;
 	historyCanGoBack: boolean;
@@ -822,7 +830,7 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 			// arrives the redux theme is undefined and themeStyle falls back to
 			// Light — rendering that white page under a dark native strip is the
 			// "separately cut" status bar of UX 2.2.6.
-			const startupBackground = (Platform.OS as string) === 'harmony' && !this.props.themeId ? getHarmonyStartupBackground() : '';
+			const startupBackground = (Platform.OS as string) === 'harmony' && !this.props.themeId ? getHarmonyStartupBackground(this.props.joplinStartupBackground) : '';
 			if (this.props.appState === 'error') {
 				const errorBackground = startupBackground || themeStyle(this.props.themeId).backgroundColor;
 				const fg = startupForeground(errorBackground);
@@ -1023,7 +1031,7 @@ export default class Root extends React.Component {
 	public render() {
 		return (
 			<Provider store={store}>
-				<App/>
+				<App {...this.props}/>
 			</Provider>
 		);
 	}

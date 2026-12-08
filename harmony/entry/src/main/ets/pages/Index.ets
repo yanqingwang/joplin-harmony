@@ -43,6 +43,10 @@ struct Index {
   // with the Joplin theme colour reported by JS (UX standard 2.2.6), and with
   // the system-mode equivalent until JS is up.
   @State private rootBackground: string = '#FFFFFF';
+  // Same colour, handed to the JS root as an initial prop: the JS loading page
+  // must not depend on a TurboModule lookup that can lose a race with instance
+  // startup, or it renders white under this dark strip.
+  private startupBackground: string = '#FFFFFF';
   private mainWindow: window.Window | undefined = undefined;
   private connecting: boolean = false;
   private retryCount: number = 0;
@@ -91,7 +95,8 @@ struct Index {
   }
 
   aboutToAppear(): void {
-    this.rootBackground = AppStorage.get<string>(THEME_COLOR_KEY) ?? this.initialBackgroundColor();
+    this.startupBackground = this.initialBackgroundColor();
+    this.rootBackground = AppStorage.get<string>(THEME_COLOR_KEY) ?? this.startupBackground;
     try {
       emitter.on({ eventId: JOPLIN_THEME_EVENT_ID }, this.onThemeEvent);
     } catch (error) {
@@ -260,6 +265,7 @@ struct Index {
           RNOHErrorDialog({ ctx: this.rnohCoreContext });
         }
         RNApp({
+          initialProps: { joplinStartupBackground: this.startupBackground },
           rnInstanceConfig: {
             name: 'JoplinHarmony',
             createRNPackages: getRNOHPackages,

@@ -39,6 +39,8 @@ export class JoplinSystemBarsModule extends AnyThreadTurboModule {
   public getStartupTheme(): string {
     const context = this.ctx.uiAbilityContext as common.UIAbilityContext;
     const isDark = context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
-    return JSON.stringify(loadJoplinNativeTheme(context, isDark));
+    const theme = loadJoplinNativeTheme(context, isDark);
+    this.ctx.logger.info(`[JoplinBars] getStartupTheme systemDark=${isDark} backgroundColor=${theme.backgroundColor} isDark=${theme.isDark}`);
+    return JSON.stringify(theme);
   }
 }
