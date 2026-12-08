@@ -187,7 +187,7 @@ const startupForeground = (background: string) => {
 // HarmonyOS paints the system bars outside the RN surface, so they must be told
 // the theme colour separately or they stay white in dark mode (AppGallery UX
 // standard 2.2.6).
-const HarmonySystemBars = (props: { backgroundColor: string; dark: boolean }) => {
+const HarmonySystemBars = (props: { backgroundColor: string; dark: boolean }): null => {
 	React.useEffect(() => {
 		if ((Platform.OS as string) !== 'harmony') return;
 		try {
@@ -830,7 +830,10 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 			// arrives the redux theme is undefined and themeStyle falls back to
 			// Light — rendering that white page under a dark native strip is the
 			// "separately cut" status bar of UX 2.2.6.
-			const startupBackground = (Platform.OS as string) === 'harmony' && !this.props.themeId ? getHarmonyStartupBackground(this.props.joplinStartupBackground) : '';
+			// Use the native startup colour whenever it was supplied. Upstream can
+			// populate themeId before appState becomes ready; that early theme is
+			// still Light and would render white under a dark native strip.
+			const startupBackground = (Platform.OS as string) === 'harmony' ? getHarmonyStartupBackground(this.props.joplinStartupBackground) : '';
 			if (this.props.appState === 'error') {
 				const errorBackground = startupBackground || themeStyle(this.props.themeId).backgroundColor;
 				const fg = startupForeground(errorBackground);

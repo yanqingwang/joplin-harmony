@@ -1,5 +1,5 @@
 import FsDriverBase, { ReadDirStatsOptions, Stat } from '@joplin/lib/fs-driver-base';
-import { TurboModuleRegistry } from 'react-native';
+import { TurboModuleRegistry, TurboModule } from 'react-native';
 import tarCreate from './tarCreate';
 import tarExtract from './tarExtract';
 import JoplinError from '@joplin/lib/JoplinError';
@@ -24,7 +24,7 @@ interface NativeStat {
 
 // Hand-written TurboModule (harmony-shell/.../joplin/JoplinFileSystemModule.ets)
 // backed by @kit.CoreFileKit.
-interface JoplinFileSystemModule {
+interface JoplinFileSystemModule extends TurboModule {
 	getDirectories(): Promise<string>;
 	getDirectoriesSync(): string;
 	exists(path: string): Promise<boolean>;
@@ -141,7 +141,7 @@ export default class FsDriverRNHarmony extends FsDriverBase {
 		};
 	}
 
-	public close() {
+	public close(): null {
 		return null;
 	}
 

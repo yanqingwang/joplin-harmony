@@ -1,5 +1,5 @@
 import DatabaseDriver, { DatabaseCloseOptions, DatabaseOpenOptions, SqlSelectParams } from '@joplin/lib/database-driver';
-import { TurboModuleRegistry } from 'react-native';
+import { TurboModuleRegistry, TurboModule } from 'react-native';
 
 // Hand-written TurboModule (harmony-shell/.../joplin/JoplinSQLiteModule.ets)
 // that wraps @ohos.data.relationalStore. It returns rows as column arrays so
@@ -14,7 +14,7 @@ interface ExecPayload {
 	changes: number;
 }
 
-interface JoplinSQLiteModule {
+interface JoplinSqliteModule extends TurboModule {
 	open(name: string): Promise<void>;
 	close(name: string): Promise<void>;
 	deleteDatabase(name: string): Promise<void>;
@@ -23,10 +23,13 @@ interface JoplinSQLiteModule {
 	selectOne(name: string, sql: string, paramsJson: string): Promise<string>;
 }
 
-const getModule = () => TurboModuleRegistry.getEnforcing<JoplinSQLiteModule>('JoplinSQLite');
+const getModule = () => TurboModuleRegistry.getEnforcing<JoplinSqliteModule>('JoplinSQLite');
 
 const serializeParams = (params: SqlSelectParams) => {
-	return JSON.stringify((params ?? []).map(param => {
+	const serializable: (SqlSelectParams[number] | Uint8Array)[] = params ?? [];
+	return JSON.stringify(serializable.map(param => {
+		// Native SQLite accepts binary values here as well, even though the
+		// upstream driver type only lists primitives.
 		if (param instanceof Uint8Array) return Array.from(param);
 		return param;
 	}));
