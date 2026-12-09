@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { connect } from 'react-redux';
-import { AccessibilityInfo, Animated, Dimensions, Easing, I18nManager, LayoutChangeEvent, PanResponder, PanResponderGestureState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, Easing, I18nManager, Platform, LayoutChangeEvent, PanResponder, PanResponderGestureState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { State } from '@joplin/lib/reducer';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AccessibleView from './accessibility/AccessibleView';
@@ -56,6 +56,12 @@ const useStyles = ({ themeId, isLeftMenu, menuWidth, menuOpenFraction }: UseStyl
 				flexShrink: 1,
 				width: '100%',
 				height: windowHeight,
+				// On Android/iOS a transform list applies in order, so a trailing
+				// perspective() does not affect the translateX before it and is only
+				// there to satisfy the RN animation docs. RNOH applies the list as
+				// one matrix, where the same perspective() turns the horizontal
+				// slide into a 3D door swing (the page visibly tilts). Keep the
+				// plain slide on harmony.
 				transform: [{
 					translateX: menuOpenFraction.interpolate({
 						inputRange: [0, 1],
@@ -63,7 +69,7 @@ const useStyles = ({ themeId, isLeftMenu, menuWidth, menuOpenFraction }: UseStyl
 					}),
 					// The RN Animation docs suggests setting "perspective" while setting other transform styles:
 					// https://reactnative.dev/docs/animations#bear-in-mind
-				}, { perspective: 1000 }],
+				}, ...(Platform.OS === 'harmony' ? [] : [{ perspective: 1000 }])],
 			},
 			contentWrapper: {
 				display: 'flex',
