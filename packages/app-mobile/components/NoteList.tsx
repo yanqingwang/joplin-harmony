@@ -26,6 +26,8 @@ interface NoteListProps {
 
 class NoteListComponent extends Component<NoteListProps> {
 	private rootRef_: FlatList;
+	private renderItem: (info: { item: NoteEntity; index: number })=> React.ReactElement;
+	private keyExtractor: (item: NoteEntity)=> string;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- StyleSheet.NamedStyles<T> requires T to be the style record being passed; `any` matches the existing pattern in other mobile components
 	private styles_: Record<string, StyleSheet.NamedStyles<any>>;
 
@@ -38,6 +40,8 @@ class NoteListComponent extends Component<NoteListProps> {
 		};
 		this.rootRef_ = null;
 		this.styles_ = {};
+		this.renderItem = ({ item, index }) => <NoteItem note={item} index={index} />;
+		this.keyExtractor = item => item.id;
 
 		this.createNotebookButton_click = this.createNotebookButton_click.bind(this);
 	}
@@ -90,8 +94,8 @@ class NoteListComponent extends Component<NoteListProps> {
 			return <FlatList
 				ref={ref => { this.rootRef_ = ref; }}
 				data={this.props.items}
-				renderItem={({ item, index }) => <NoteItem note={item} index={index} />}
-				keyExtractor={item => item.id}
+				renderItem={this.renderItem}
+				keyExtractor={this.keyExtractor}
 			/>;
 		} else {
 			if (!Folder.atLeastOneRealFolderExists(this.props.folders)) {

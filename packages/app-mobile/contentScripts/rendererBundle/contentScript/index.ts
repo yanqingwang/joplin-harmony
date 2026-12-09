@@ -76,15 +76,23 @@ export const handleAnchorClick = (event: MouseEvent) => {
 export const initialize = (options: RendererWebViewOptions) => {
 	const { messenger } = initializeMessenger(options);
 
-	const lastScrollTop: number|null = null;
+	let lastScrollTop: number|null = null;
+	let scrollFrame: number|null = null;
+	let pendingScrollTop: number|null = null;
+	const sendScrollPosition = () => {
+		scrollFrame = null;
+		if (pendingScrollTop === null || pendingScrollTop === lastScrollTop) return;
+
+		lastScrollTop = pendingScrollTop;
+		const scrollHeight = document.scrollingElement.scrollHeight;
+		const fraction = pendingScrollTop / (scrollHeight || 1);
+		pendingScrollTop = null;
+		messenger.remoteApi.onScroll({ fraction });
+	};
 	const onMainContentScroll = () => {
-		const newScrollTop = document.scrollingElement.scrollTop;
-		if (lastScrollTop !== newScrollTop) {
-			const scrollHeight = document.scrollingElement.scrollHeight;
-			messenger.remoteApi.onScroll({
-				fraction: newScrollTop / (scrollHeight || 1),
-			});
-		}
+		pendingScrollTop = document.scrollingElement.scrollTop;
+		if (scrollFrame !== null) return;
+		scrollFrame = requestAnimationFrame(sendScrollPosition);
 	};
 
 	// Listen for events on both scrollingElement and window

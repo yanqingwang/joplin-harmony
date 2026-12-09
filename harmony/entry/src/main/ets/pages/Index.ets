@@ -20,7 +20,7 @@ import window from '@ohos.window';
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import emitter from '@ohos.events.emitter';
 import { getRNOHPackages } from '../PackageProvider';
-import { JOPLIN_THEME_EVENT_ID, publishJoplinPageTop } from '../joplin/JoplinThemeEvent';
+import { JOPLIN_THEME_EVENT_ID } from '../joplin/JoplinThemeEvent';
 import { loadJoplinNativeTheme } from '../joplin/JoplinThemePreferences';
 
 const ROOT_ID = 'joplinRoot';
@@ -53,7 +53,6 @@ struct Index {
   private retryTimer: number = -1;
   private measureTimer: number = -1;
   private isFreeWindow: boolean = false;
-  private lastPublishedPageTopPx: number = Number.NaN;
   private onWindowAreaChange = () => {
     this.updateTopInset();
     this.scheduleMeasure(100);
@@ -233,14 +232,6 @@ struct Index {
       }
       const insetPx = Math.max(0, barBottomPx - pageTopPx);
       this.topInsetVp = this.getUIContext().px2vp(insetPx);
-      // EntryAbility decides between a transparent bar (page paints it) and an
-      // opaque one (page starts below the bar). Publish the measured top edge
-      // only when it changes, otherwise every window event would repaint bars.
-      const roundedPageTopPx = Math.round(pageTopPx * 2) / 2;
-      if (roundedPageTopPx !== this.lastPublishedPageTopPx) {
-        this.lastPublishedPageTopPx = roundedPageTopPx;
-        publishJoplinPageTop(roundedPageTopPx);
-      }
       console.info(`[JoplinWindow] freeWindow=${this.isFreeWindow} barBottomPx=${barBottomPx} pageTopPx=${pageTopPx} topInsetVp=${this.topInsetVp}`);
     } catch (error) {
       // Keep the last known inset: a transient window failure must not remove

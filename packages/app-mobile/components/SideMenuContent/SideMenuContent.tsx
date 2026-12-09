@@ -102,19 +102,19 @@ const SideMenuContentComponent = (props: Props) => {
 	const styles_ = useStyles(props.themeId);
 
 	useEffect(() => {
-		if (props.syncStarted) {
+		if (props.syncStarted && !syncIconAnimation) {
 			syncIconAnimation = Animated.loop(
 				Animated.timing(syncIconRotationValue, {
 					toValue: 1,
 					duration: 3000,
 					easing: Easing.linear,
-					useNativeDriver: false,
+					useNativeDriver: true,
 				}),
 			);
 
 			syncIconAnimation.start();
-		} else {
-			if (syncIconAnimation) syncIconAnimation.stop();
+		} else if (!props.syncStarted && syncIconAnimation) {
+			syncIconAnimation.stop();
 			syncIconAnimation = null;
 		}
 	}, [props.syncStarted]);

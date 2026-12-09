@@ -11,9 +11,6 @@
 import emitter from '@ohos.events.emitter';
 
 export const JOPLIN_THEME_EVENT_ID = 19024;
-// pages/Index.ets measures where the page starts in the window and publishes it
-// here; the ability needs it to know whether the page itself covers the bar.
-export const JOPLIN_WINDOW_METRICS_EVENT_ID = 19025;
 
 function channelLuminance(value: number): number {
   const c = value / 255;
@@ -52,13 +49,5 @@ export function publishJoplinTheme(backgroundColor: string, isDark: boolean): vo
   } catch (error) {
     // The window background colour covers the immersive strip on builds without
     // the event bus; the two channels are redundant on purpose.
-  }
-}
-
-export function publishJoplinPageTop(pageTopPx: number): void {
-  try {
-    emitter.emit({ eventId: JOPLIN_WINDOW_METRICS_EVENT_ID }, { data: { pageTopPx } });
-  } catch (error) {
-    // Without metrics the bar stays opaque, which is still uniform and readable.
   }
 }

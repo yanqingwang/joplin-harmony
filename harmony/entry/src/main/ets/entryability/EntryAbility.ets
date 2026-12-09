@@ -8,14 +8,9 @@
 import {RNAbility, RNOHCoreContext} from '@rnoh/react-native-openharmony';
 import {webview} from '@kit.ArkWeb';
 import {AbilityConstant, ConfigurationConstant, Want} from '@kit.AbilityKit';
-import { display } from '@kit.ArkUI';
 import window from '@ohos.window';
 import emitter from '@ohos.events.emitter';
-import {
-  JOPLIN_THEME_EVENT_ID,
-  JOPLIN_WINDOW_METRICS_EVENT_ID,
-  statusBarContentColor,
-} from '../joplin/JoplinThemeEvent';
+import { JOPLIN_THEME_EVENT_ID, statusBarContentColor } from '../joplin/JoplinThemeEvent';
 import { loadJoplinNativeTheme } from '../joplin/JoplinThemePreferences';
 
 const THEME_COLOR_KEY = 'joplinStatusBarBackgroundColor';
@@ -43,16 +38,11 @@ export default class EntryAbility extends RNAbility {
   // matches the page top, and the black/white content colour is derived from
   // that same colour.
   //
-  // Transparent is only used when the window is actually laid out full screen,
-  // spans the whole display, is not floating/split, and pages/Index.ets measured
-  // the page starting at the display's top edge (so the page background covers
-  // the bar). In every other case - a window laid out below the status bar, a
-  // free/compat window narrower than the display, or a page whose top edge is
-  // not measured yet - a transparent bar would expose the wallpaper on part of
-  // the bar. That splits the bar into two colours and leaves the clock or
-  // battery on the wallpaper, so those cases use an opaque page colour instead.
-  // Opaque is only ever the same colour as the page below the bar, so it stays
-  // visually continuous either way.
+  // Always use an opaque page colour. A transparent bar only looks integrated
+  // while the page itself paints every pixel under it; a drawer, dialog, or
+  // device-specific avoid-area report leaves one half of the bar with a
+  // different colour. Opaque is the same colour as the page below the bar, so
+  // the strip stays one continuous surface on Mate X7 and other foldables.
   //
   // Window objects belong to the UI thread. The theme arrives from an
   // AnyThread TurboModule on a worker, so it is applied here, on the UI thread,
@@ -69,9 +59,6 @@ export default class EntryAbility extends RNAbility {
   private currentIsDark: boolean = false;
   private applyRetryTimer: number = -1;
   private applyRetryCount: number = 0;
-  // Page top edge in px, published by pages/Index.ets. -1 means "not measured
-  // yet"; the bar then stays opaque, which is always safe.
-  private pageTopPx: number = -1;
 
   private themeEventHandler = (eventData: emitter.EventData): void => {
     const backgroundColor = eventData.data?.['backgroundColor'] as string | undefined;
@@ -86,15 +73,6 @@ export default class EntryAbility extends RNAbility {
     this.applyTheme(backgroundColor, isDark);
   };
 
-  private windowMetricsEventHandler = (eventData: emitter.EventData): void => {
-    const pageTopPx = eventData.data?.['pageTopPx'] as number | undefined;
-    if (typeof pageTopPx !== 'number') return;
-    this.pageTopPx = pageTopPx;
-    // The transparent/opaque decision depends on whether the page now covers
-    // the status bar, so re-apply the current theme with the new measurement.
-    this.reapplyTheme();
-  };
-
   private applyTheme(backgroundColor: string, isDark: boolean): void {
     const mainWindow = this.joplinMainWindow;
     if (!mainWindow) {
@@ -106,8 +84,10 @@ export default class EntryAbility extends RNAbility {
     this.pendingBackgroundColor = undefined;
     this.pendingIsDark = isDark;
     const contentColor = statusBarContentColor(backgroundColor, isDark);
-    const statusBarColor = this.statusBarBackgroundColor(mainWindow, backgroundColor);
-    const barColor = statusBarColor === '#00000000' ? statusBarColor : toArgbColor(statusBarColor);
+    // Keep the bar opaque and identical to the page surface. A transparent bar
+    // was the source of the Mate X7 left/right half-colour failure: whatever
+    // overlay or page happened to paint under one half showed through it.
+    const barColor = toArgbColor(backgroundColor);
     try {
       mainWindow.setWindowSystemBarProperties({
         statusBarColor: barColor,
@@ -142,44 +122,6 @@ export default class EntryAbility extends RNAbility {
       this.applyRetryTimer = -1;
       this.reapplyTheme();
     }, 200);
-  }
-
-  // A transparent bar only works while the app window is laid out full screen,
-  // spans the whole display, and the page itself starts at the display's top
-  // edge so its background covers the bar. In every other case (window layout
-  // below the status bar, free window, split screen, compat window, geometry
-  // not measured yet) a transparent bar would expose the wallpaper on part of
-  // the bar: two colours across the bar and unreadable clock/battery icons
-  // (UX 2.2.6). Those cases get an opaque page colour instead, which is the
-  // same surface as the page below the bar and readable end to end.
-  private statusBarBackgroundColor(mainWindow: window.Window, backgroundColor: string): string {
-    let status = window.WindowStatusType.UNDEFINED;
-    let windowRect: window.Rect | undefined = undefined;
-    let displayWidth = 0;
-    let layoutFullScreen = false;
-    try {
-      status = mainWindow.getWindowStatus();
-    } catch (error) {
-      // Fall back to the properties below.
-    }
-    try {
-      const properties = mainWindow.getWindowProperties();
-      windowRect = properties.windowRect;
-      layoutFullScreen = properties.isLayoutFullScreen;
-      displayWidth = display.getDefaultDisplaySync().width;
-    } catch (error) {
-      // Without geometry, keep the bar opaque: a misdetected floating window
-      // must not leave the bar transparent over the wallpaper.
-      console.info(`[JoplinBars] window geometry unknown, opaque status bar`);
-      return backgroundColor;
-    }
-    const spansDisplay = windowRect.left <= 0 && windowRect.width >= displayWidth - 2;
-    const floating = status === window.WindowStatusType.FLOATING || status === window.WindowStatusType.SPLIT_SCREEN;
-    // pageTopPx < 1 means the page starts at (or above) the display's top edge,
-    // so the strip it paints behind the bar reaches both left and right edges.
-    const pageCoversBar = this.pageTopPx >= 0 && this.pageTopPx < 1;
-    console.info(`[JoplinBars] windowStatus=${status} windowRect=${windowRect.left},${windowRect.top},${windowRect.width}x${windowRect.height} displayWidth=${displayWidth} spansDisplay=${spansDisplay} floating=${floating} layoutFullScreen=${layoutFullScreen} pageTopPx=${this.pageTopPx} pageCoversBar=${pageCoversBar}`);
-    return layoutFullScreen && spansDisplay && !floating && pageCoversBar ? '#00000000' : backgroundColor;
   }
 
   private reapplyTheme = (): void => {
@@ -244,7 +186,6 @@ export default class EntryAbility extends RNAbility {
     super.onCreate(want, launchParam);
     try {
       emitter.on({ eventId: JOPLIN_THEME_EVENT_ID }, this.themeEventHandler);
-      emitter.on({ eventId: JOPLIN_WINDOW_METRICS_EVENT_ID }, this.windowMetricsEventHandler);
     } catch (error) {
       // The event bus is optional; Index.ets still follows live events.
     }
@@ -284,7 +225,6 @@ export default class EntryAbility extends RNAbility {
   override onDestroy(): void {
     try {
       emitter.off(JOPLIN_THEME_EVENT_ID, this.themeEventHandler);
-      emitter.off(JOPLIN_WINDOW_METRICS_EVENT_ID, this.windowMetricsEventHandler);
     } catch (error) {
       // Registration may never have succeeded.
     }

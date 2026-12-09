@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { FlatList, View } from 'react-native';
 import NoteItem from '../../NoteItem';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import useQueuedAsyncEffect from '@joplin/lib/hooks/useQueuedAsyncEffect';
 import { NoteEntity } from '@joplin/lib/services/database/types';
 import SearchEngineUtils from '@joplin/lib/services/search/SearchEngineUtils';
@@ -101,8 +101,11 @@ const useIsLongRunning = (isPending: boolean) => {
 
 const containerStyle = { flex: 1 };
 
+const keyExtractor = (item: NoteEntity) => item.id;
+
 const SearchResults: React.FC<Props> = props => {
 	const { notes, highlightedWord, isPending } = useResults(props);
+	const renderItem = useCallback((event: { item: NoteEntity }) => <NoteItem note={event.item} highlightedWord={highlightedWord} />, [highlightedWord]);
 	// Don't show the progress bar immediately, only show if the search
 	// is taking some time.
 	const longRunning = useIsLongRunning(isPending);
@@ -119,8 +122,8 @@ const SearchResults: React.FC<Props> = props => {
 			<FlatList
 				data={notes}
 				extraData={highlightedWord}
-				keyExtractor={(item) => item.id}
-				renderItem={event => <NoteItem note={event.item} highlightedWord={highlightedWord} />}
+				keyExtractor={keyExtractor}
+				renderItem={renderItem}
 			/>
 		</View>
 	);
