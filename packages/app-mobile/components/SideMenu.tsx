@@ -58,7 +58,8 @@ const useStyles = ({ themeId, isLeftMenu, menuWidth, menuOpenFraction }: UseStyl
 				height: windowHeight,
 				// On Android/iOS a transform list applies in order, so a trailing
 				// perspective() does not affect the translateX before it and is only
-				// there to satisfy the RN animation docs. RNOH applies the list as
+				// there to satisfy the RN animation docs. HarmonyOS React Native
+				// applies the list as
 				// one matrix, where the same perspective() turns the horizontal
 				// slide into a 3D door swing (the page visibly tilts). Keep the
 				// plain slide on harmony.
@@ -69,7 +70,7 @@ const useStyles = ({ themeId, isLeftMenu, menuWidth, menuOpenFraction }: UseStyl
 					}),
 					// The RN Animation docs suggests setting "perspective" while setting other transform styles:
 					// https://reactnative.dev/docs/animations#bear-in-mind
-				}, ...(Platform.OS === 'harmony' ? [] : [{ perspective: 1000 }])],
+				}, ...((Platform.OS as string) === 'harmony' ? [] : [{ perspective: 1000 }])],
 			},
 			contentWrapper: {
 				display: 'flex',

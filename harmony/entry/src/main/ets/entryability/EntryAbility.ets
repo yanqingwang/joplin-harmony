@@ -8,9 +8,10 @@
 import {RNAbility, RNOHCoreContext} from '@rnoh/react-native-openharmony';
 import {webview} from '@kit.ArkWeb';
 import {AbilityConstant, ConfigurationConstant, Want} from '@kit.AbilityKit';
+import AbilityConfiguration from '@ohos.app.ability.Configuration';
 import window from '@ohos.window';
 import emitter from '@ohos.events.emitter';
-import { JOPLIN_THEME_EVENT_ID, statusBarContentColor } from '../joplin/JoplinThemeEvent';
+import { JOPLIN_THEME_EVENT_ID, publishJoplinUiTheme, statusBarContentColor } from '../joplin/JoplinThemeEvent';
 import { loadJoplinNativeTheme } from '../joplin/JoplinThemePreferences';
 
 const THEME_COLOR_KEY = 'joplinStatusBarBackgroundColor';
@@ -57,15 +58,22 @@ export default class EntryAbility extends RNAbility {
   // content colour on a dark page for a frame.
   private currentBackgroundColor: string | undefined = undefined;
   private currentIsDark: boolean = false;
+  // Whether the current theme follows the system light/dark mode. A fixed
+  // theme must keep its colour when the system mode changes; an auto-detected
+  // theme must switch with it even before the JS theme event arrives.
+  private currentFollowsSystem: boolean = false;
+  private lastSystemIsDark: boolean | undefined = undefined;
   private applyRetryTimer: number = -1;
   private applyRetryCount: number = 0;
 
   private themeEventHandler = (eventData: emitter.EventData): void => {
     const backgroundColor = eventData.data?.['backgroundColor'] as string | undefined;
     const isDark = eventData.data?.['isDark'] as boolean | undefined ?? false;
+    const followsSystem = eventData.data?.['followsSystem'] as boolean | undefined ?? false;
     if (!backgroundColor) return;
     this.currentBackgroundColor = backgroundColor;
     this.currentIsDark = isDark;
+    this.currentFollowsSystem = followsSystem;
     // AppStorage is shared by the UI thread here; pages/Index.ets reads the
     // last theme colour when it is created or shown again.
     AppStorage.setOrCreate(THEME_COLOR_KEY, backgroundColor);
@@ -132,6 +140,27 @@ export default class EntryAbility extends RNAbility {
     }
   };
 
+  // Auto-detected themes follow the live system mode. Resolve it here rather
+  // than waiting for the JS Appearance event, which can arrive after the first
+  // resumed frame and would briefly show a bar from the previous mode above the
+  // new page colour. Fixed themes are left untouched.
+  private refreshSystemModeTheme(systemIsDark: boolean): boolean {
+    const systemModeChanged = this.lastSystemIsDark !== systemIsDark;
+    this.lastSystemIsDark = systemIsDark;
+    if (!this.currentFollowsSystem || !systemModeChanged) return false;
+    const theme = loadJoplinNativeTheme(this.context, systemIsDark);
+    this.currentBackgroundColor = theme.backgroundColor;
+    this.currentIsDark = theme.isDark;
+    this.currentFollowsSystem = theme.followsSystem;
+    AppStorage.setOrCreate(THEME_COLOR_KEY, theme.backgroundColor);
+    AppStorage.setOrCreate(THEME_DARK_KEY, theme.isDark);
+    // Index.ets is already on screen, so its @State strip needs an event; it
+    // also reads AppStorage when the page is shown again.
+    publishJoplinUiTheme(theme.backgroundColor, theme.isDark, theme.followsSystem);
+    this.applyTheme(theme.backgroundColor, theme.isDark);
+    return true;
+  }
+
   protected override async onWindowSetup(windowInstance: window.Window): Promise<void> {
     this.joplinMainWindow = windowInstance;
     await super.onWindowSetup(windowInstance);
@@ -157,6 +186,7 @@ export default class EntryAbility extends RNAbility {
       // Not supported outside free-window capable devices.
     }
     const isDark = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    this.lastSystemIsDark = isDark;
     const pendingBackgroundColor = this.pendingBackgroundColor;
     // Use the persisted Joplin theme rather than the system colour mode: the JS
     // theme can differ from the system mode (auto-detect off, custom preferred
@@ -165,8 +195,10 @@ export default class EntryAbility extends RNAbility {
     const nativeTheme = loadJoplinNativeTheme(this.context, isDark);
     const backgroundColor = pendingBackgroundColor ?? nativeTheme.backgroundColor;
     const isDarkTheme = pendingBackgroundColor ? this.pendingIsDark : nativeTheme.isDark;
+    const followsSystem = pendingBackgroundColor ? this.currentFollowsSystem : nativeTheme.followsSystem;
     this.currentBackgroundColor = backgroundColor;
     this.currentIsDark = isDarkTheme;
+    this.currentFollowsSystem = followsSystem;
     this.applyTheme(backgroundColor, isDarkTheme);
     try {
       windowInstance.on('freeWindowModeChange', this.onFreeWindowModeChange);
@@ -219,7 +251,16 @@ export default class EntryAbility extends RNAbility {
     // Re-assert the last theme after a resume. Some window states (free window,
     // system dark-mode switches while backgrounded) reset system bar colours
     // without telling the page.
-    this.reapplyTheme();
+    const systemIsDark = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    if (!this.refreshSystemModeTheme(systemIsDark)) {
+      this.reapplyTheme();
+    }
+  }
+
+  override onConfigurationUpdate(config: AbilityConfiguration.Configuration): void {
+    super.onConfigurationUpdate(config);
+    if (config.colorMode === undefined) return;
+    this.refreshSystemModeTheme(config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
   }
 
   override onDestroy(): void {

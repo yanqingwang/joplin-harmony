@@ -11,6 +11,10 @@
 import emitter from '@ohos.events.emitter';
 
 export const JOPLIN_THEME_EVENT_ID = 19024;
+// UI -> page refresh for a theme change derived on the UI thread (for example
+// when the system colour mode changed while an auto-detect theme was active).
+// EntryAbility listens only to JOPLIN_THEME_EVENT_ID, so this cannot loop.
+export const JOPLIN_UI_THEME_EVENT_ID = 19025;
 
 function channelLuminance(value: number): number {
   const c = value / 255;
@@ -43,11 +47,19 @@ export function statusBarContentColor(backgroundColor: string, fallbackDark: boo
 }
 
 
-export function publishJoplinTheme(backgroundColor: string, isDark: boolean): void {
+export function publishJoplinTheme(backgroundColor: string, isDark: boolean, followsSystem: boolean = false): void {
   try {
-    emitter.emit({ eventId: JOPLIN_THEME_EVENT_ID }, { data: { backgroundColor, isDark } });
+    emitter.emit({ eventId: JOPLIN_THEME_EVENT_ID }, { data: { backgroundColor, isDark, followsSystem } });
   } catch (error) {
     // The window background colour covers the immersive strip on builds without
     // the event bus; the two channels are redundant on purpose.
+  }
+}
+
+export function publishJoplinUiTheme(backgroundColor: string, isDark: boolean, followsSystem: boolean): void {
+  try {
+    emitter.emit({ eventId: JOPLIN_UI_THEME_EVENT_ID }, { data: { backgroundColor, isDark, followsSystem } });
+  } catch (error) {
+    // pages/Index.ets also reads AppStorage when it is shown again.
   }
 }

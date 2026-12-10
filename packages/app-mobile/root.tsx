@@ -137,7 +137,7 @@ const DropdownAlertWrapper = ({ alert }: DropdownAlertWrapperProps) => {
 };
 
 interface JoplinSystemBarsModule {
-	setThemeBackground: (backgroundColor: string, dark: boolean)=> void;
+	setThemeBackground: (backgroundColor: string, dark: boolean, followsSystem: boolean)=> void;
 	getStartupTheme: ()=> string;
 }
 
@@ -187,16 +187,16 @@ const startupForeground = (background: string) => {
 // HarmonyOS paints the system bars outside the RN surface, so they must be told
 // the theme colour separately or they stay white in dark mode (AppGallery UX
 // standard 2.2.6).
-const HarmonySystemBars = (props: { backgroundColor: string; dark: boolean }): null => {
+const HarmonySystemBars = (props: { backgroundColor: string; dark: boolean; followsSystem: boolean }): null => {
 	React.useEffect(() => {
 		if ((Platform.OS as string) !== 'harmony') return;
 		try {
 			const systemBars = TurboModuleRegistry.get('JoplinSystemBars') as unknown as JoplinSystemBarsModule | null;
-			systemBars?.setThemeBackground(props.backgroundColor, props.dark);
+			systemBars?.setThemeBackground(props.backgroundColor, props.dark, props.followsSystem);
 		} catch (error) {
 			logger.warn('HarmonySystemBars: call failed', error);
 		}
-	}, [props.backgroundColor, props.dark]);
+	}, [props.backgroundColor, props.dark, props.followsSystem]);
 	return null;
 };
 
@@ -373,6 +373,10 @@ async function initialize(dispatch: Dispatch) {
 interface AppComponentProps {
 	dispatch: Dispatch;
 	themeId: number;
+	// HarmonyOS only: whether the JS theme is auto-detected from the system
+	// colour mode. The native shell then follows the live system mode instead
+	// of a previously persisted colour when the app resumes.
+	themeFollowsSystem: boolean;
 	biometricsDone: boolean;
 	routeName: string;
 	selectedFolderId: string;
@@ -990,7 +994,7 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
 						<DialogManager themeId={this.props.themeId}>
 							{/* HarmonyOS owns the status bar natively on the UI thread; mounting RN's StatusBar here would race it. */}
 							{(Platform.OS as string) !== 'harmony' && <StatusBar barStyle={statusBarStyle} />}
-							<HarmonySystemBars backgroundColor={theme.backgroundColor} dark={theme.appearance === ThemeAppearance.Dark} />
+							<HarmonySystemBars backgroundColor={theme.backgroundColor} dark={theme.appearance === ThemeAppearance.Dark} followsSystem={this.props.themeFollowsSystem} />
 							<SafeAreaProvider>
 								<FocusControl.MainAppContent style={{ flex: 1 }}>
 									{shouldShowMainContent ? mainContent : (
@@ -1021,6 +1025,7 @@ const mapStateToProps = (state: AppState) => {
 		selectedFolderId: state.selectedFolderId,
 		routeName: state.route.routeName,
 		themeId: state.settings.theme,
+		themeFollowsSystem: state.settings.themeAutoDetect === true,
 		noteSideMenuOptions: state.noteSideMenuOptions,
 		disableSideMenuGestures: state.disableSideMenuGestures,
 		biometricsDone: state.biometricsDone,

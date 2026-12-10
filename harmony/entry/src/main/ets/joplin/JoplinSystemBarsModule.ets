@@ -21,15 +21,15 @@ export class JoplinSystemBarsModule extends AnyThreadTurboModule {
     super(ctx);
   }
 
-  public setThemeBackground(backgroundColor: string, isDark: boolean): void {
-    this.ctx.logger.info(`[JoplinBars] theme backgroundColor=${backgroundColor} isDark=${isDark}`);
+  public setThemeBackground(backgroundColor: string, isDark: boolean, followsSystem: boolean = false): void {
+    this.ctx.logger.info(`[JoplinBars] theme backgroundColor=${backgroundColor} isDark=${isDark} followsSystem=${followsSystem}`);
     // EntryAbility applies the window colours on the UI thread, and
     // pages/Index.ets paints the status-bar strip, so both surfaces change
     // together and no worker-thread window call can race the UI.
-    publishJoplinTheme(backgroundColor, isDark);
+    publishJoplinTheme(backgroundColor, isDark, followsSystem);
     // Persist the resolved theme so the next cold start paints the strip with
     // this colour before JS is up (no system-mode mismatch at startup).
-    saveJoplinNativeTheme(this.ctx.uiAbilityContext as common.UIAbilityContext, backgroundColor, isDark);
+    saveJoplinNativeTheme(this.ctx.uiAbilityContext as common.UIAbilityContext, backgroundColor, isDark, followsSystem);
   }
 
   // The startup colour the UI thread already painted (EntryAbility.onWindowSetup).

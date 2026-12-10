@@ -20,7 +20,7 @@ import window from '@ohos.window';
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import emitter from '@ohos.events.emitter';
 import { getRNOHPackages } from '../PackageProvider';
-import { JOPLIN_THEME_EVENT_ID } from '../joplin/JoplinThemeEvent';
+import { JOPLIN_THEME_EVENT_ID, JOPLIN_UI_THEME_EVENT_ID } from '../joplin/JoplinThemeEvent';
 import { loadJoplinNativeTheme } from '../joplin/JoplinThemePreferences';
 
 const ROOT_ID = 'joplinRoot';
@@ -98,6 +98,9 @@ struct Index {
     this.rootBackground = AppStorage.get<string>(THEME_COLOR_KEY) ?? this.startupBackground;
     try {
       emitter.on({ eventId: JOPLIN_THEME_EVENT_ID }, this.onThemeEvent);
+      // UI-thread refresh when EntryAbility resolves an auto-detected system
+      // theme change before the JS theme event arrives.
+      emitter.on({ eventId: JOPLIN_UI_THEME_EVENT_ID }, this.onThemeEvent);
     } catch (error) {
       // Keep the system-mode colour if the event bus is unavailable.
     }
@@ -111,6 +114,7 @@ struct Index {
     this.clearMeasureTimer();
     try {
       emitter.off(JOPLIN_THEME_EVENT_ID, this.onThemeEvent);
+      emitter.off(JOPLIN_UI_THEME_EVENT_ID, this.onThemeEvent);
     } catch (error) {
       // Nothing to release when registration failed.
     }

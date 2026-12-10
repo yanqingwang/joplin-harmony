@@ -5,7 +5,7 @@ import { TurboModuleRegistry } from 'react-native';
 // Applies the Joplin theme colour to the HarmonyOS status/navigation bars so
 // they blend with the page instead of staying white in dark mode.
 export interface Spec extends TurboModule {
-	setThemeBackground(backgroundColor: string, isDark: boolean): void;
+	setThemeBackground(backgroundColor: string, isDark: boolean, followsSystem: boolean): void;
 	getStartupTheme(): string;
 }
 
