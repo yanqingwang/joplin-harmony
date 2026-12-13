@@ -48,6 +48,10 @@ const PhotoPreview: React.FC<PhotoProps> = ({ source, label, backgroundStyle, te
 			event.onCleanup(() => {
 				URL.revokeObjectURL(uri);
 			});
+		} else if (Platform.OS === 'harmony' && source.uri.startsWith('/')) {
+			// RNOH's Image component reads file:// URIs directly; a bare
+			// sandbox path would be treated as a remote URL.
+			setUri(`file://${source.uri}`);
 		} else {
 			setUri(source.uri);
 		}

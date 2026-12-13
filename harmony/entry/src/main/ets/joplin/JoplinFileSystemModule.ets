@@ -11,6 +11,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { common } from '@kit.AbilityKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
+import { image } from '@kit.ImageKit';
 
 interface DirInfo {
   files: string;
@@ -133,6 +134,24 @@ export class JoplinFileSystemModule extends AnyThreadTurboModule {
       return '';
     }
     return this.statToJson(fs.statSync(path), path);
+  }
+
+  // RNOH's ImageLoader treats every non-data URI as a remote URL, so
+  // Image.getSize(file://...) cannot measure a local image. Camera photos and
+  // other local images are measured here instead.
+  public async getImageSize(path: string): Promise<string> {
+    const file = fs.openSync(path, fs.OpenMode.READ_ONLY);
+    try {
+      const source = image.createImageSource(file.fd);
+      try {
+        const info = await source.getImageInfo();
+        return JSON.stringify({ width: info.size.width, height: info.size.height });
+      } finally {
+        await source.release();
+      }
+    } finally {
+      fs.closeSync(file);
+    }
   }
 
   public async readDir(path: string): Promise<string> {

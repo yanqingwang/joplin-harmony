@@ -15,5 +15,6 @@ export interface Props {
 }
 
 export interface CameraRef {
-	takePictureAsync(): Promise<CameraResult>;
+	// null when the camera was dismissed without taking a picture.
+	takePictureAsync(): Promise<CameraResult|null>;
 }

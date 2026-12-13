@@ -22,6 +22,7 @@ const Camera = (props: Props, ref: ForwardedRef<CameraRef>) => {
 	useImperativeHandle(ref, () => ({
 		takePictureAsync: async () => {
 			const result = await cameraRef.current.takePictureAsync();
+			if (!result) return null;
 			return {
 				uri: result.uri,
 				type: 'image/jpg',

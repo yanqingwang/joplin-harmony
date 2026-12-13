@@ -3497,6 +3497,9 @@
 	"Please wait...": [
 		"请稍候……"
 	],
+	"Press the shutter button to take a photo with the system camera.": [
+		"点击快门按钮使用系统相机拍照，完成后返回 Joplin。"
+	],
 	"Plugin message": [
 		"插件消息"
 	],

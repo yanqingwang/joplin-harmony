@@ -7,6 +7,7 @@ export interface Spec extends TurboModule {
 	getDirectoriesSync(): string;
 	exists(path: string): Promise<boolean>;
 	stat(path: string): Promise<string>;
+	getImageSize(path: string): Promise<string>;
 	readDir(path: string): Promise<string>;
 	mkdir(path: string): Promise<void>;
 	unlink(path: string): Promise<void>;

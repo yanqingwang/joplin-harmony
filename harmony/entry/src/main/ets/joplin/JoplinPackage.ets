@@ -12,12 +12,15 @@ import {
   AnyThreadTurboModule,
   AnyThreadTurboModuleContext,
   AnyThreadTurboModuleFactory,
+  UITurboModule,
+  UITurboModuleContext,
 } from '@rnoh/react-native-openharmony/ts';
 import { JoplinSQLiteModule } from './JoplinSQLiteModule';
 import { JoplinFileSystemModule } from './JoplinFileSystemModule';
 import { JoplinCryptoModule } from './JoplinCryptoModule';
 import { JoplinI18nModule } from './JoplinI18nModule';
 import { JoplinSystemBarsModule } from './JoplinSystemBarsModule';
+import { JoplinCameraModule } from './JoplinCameraModule';
 
 class JoplinTurboModulesFactory extends AnyThreadTurboModuleFactory {
   public createTurboModule(name: string): AnyThreadTurboModule | null {
@@ -47,5 +50,13 @@ class JoplinTurboModulesFactory extends AnyThreadTurboModuleFactory {
 export class JoplinPackage extends RNPackage {
   public createAnyThreadTurboModuleFactory(ctx: AnyThreadTurboModuleContext): AnyThreadTurboModuleFactory {
     return new JoplinTurboModulesFactory(ctx);
+  }
+
+  // The system camera picker must be started on the UI thread, so it cannot
+  // use the AnyThread factory above.
+  public getUITurboModuleFactoryByNameMap(): Map<string, (ctx: UITurboModuleContext) => UITurboModule | null> {
+    return new Map<string, (ctx: UITurboModuleContext) => UITurboModule | null>([
+      [JoplinCameraModule.NAME, (ctx: UITurboModuleContext) => new JoplinCameraModule(ctx)],
+    ]);
   }
 }
