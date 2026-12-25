@@ -1,8 +1,8 @@
 {
-  "license": "ISC",
+  "license": "AGPL-3.0-or-later",
   "devDependencies": {},
   "name": "entry",
-  "description": "example description",
+  "description": "Joplin (Unofficial) — unofficial community port of Joplin (entry module)",
   "version": "1.0.0",
   "dependencies": {
   }

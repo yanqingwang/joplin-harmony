@@ -2,15 +2,15 @@
   "string": [
     {
       "name": "module_desc",
-      "value": ""
+      "value": "Unofficial community port of Joplin"
     },
     {
       "name": "EntryAbility_desc",
-      "value": ""
+      "value": "Joplin (Unofficial)"
     },
     {
       "name": "EntryAbility_label",
-      "value": "Joplin"
+      "value": "Joplin (Unofficial)"
     }
   ]
 }

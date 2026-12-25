@@ -1,4 +1,6 @@
-# Joplin HarmonyOS shell (P0)
+# Joplin (Unofficial) — HarmonyOS shell (P0)
+
+> **Unofficial community port.** Joplin (Unofficial) is an unofficial HarmonyOS community port of Joplin, maintained by Ross Wang. It is not affiliated with, endorsed by, or certified by Joplin S.A.S. or the official Joplin project. The app uses its own branding and does not use the official Joplin logos or icons. Licensed under AGPL-3.0-or-later. Free of advertising and tracking.
 
 React Native OpenHarmony (RNOH) shell that runs a React Native app on HarmonyOS 7 / API 26. This is the P0 scaffold for porting Joplin's mobile app; it proves the RNOH toolchain end to end before the Joplin-specific native modules are ported.
 

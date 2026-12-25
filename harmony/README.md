@@ -1,4 +1,6 @@
-# Joplin HarmonyOS project
+# Joplin (Unofficial) — HarmonyOS project
+
+> **Unofficial community port.** Joplin (Unofficial) is an unofficial HarmonyOS community port of Joplin, maintained by Ross Wang. It is not affiliated with, endorsed by, or certified by Joplin S.A.S. or the official Joplin project. The app uses its own branding and does not use the official Joplin logos or icons. Licensed under AGPL-3.0-or-later. Free of advertising and tracking.
 
 This folder is the **DevEco Studio project root**. Open it directly in DevEco Studio
 (File → Open → `code/joplin-harmony/harmony`); the JS side lives in `../harmony-shell`.

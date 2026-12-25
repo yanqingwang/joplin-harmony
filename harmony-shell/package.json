@@ -2,7 +2,8 @@
   "name": "joplin-harmony-shell",
   "version": "0.0.1",
   "private": true,
-  "description": "Joplin HarmonyOS (RNOH 0.86.1) P0 shell",
+  "license": "AGPL-3.0-or-later",
+  "description": "Joplin (Unofficial) — unofficial community port of Joplin (RNOH 0.86.1) P0 shell",
   "harmony": {
     "codegenConfig": {
       "specPaths": [

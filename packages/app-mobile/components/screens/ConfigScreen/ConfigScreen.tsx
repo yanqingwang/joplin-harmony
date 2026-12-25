@@ -632,6 +632,13 @@ class ConfigScreenComponent extends BaseScreenComponent<ConfigScreenProps, Confi
 				);
 			}
 
+			if ((Platform.OS as string) === 'harmony') {
+				addSettingText(
+					'community_port_notice',
+					_('Unofficial community port of Joplin. Not affiliated with or endorsed by the official Joplin project.\n非官方 Joplin 社区移植版，与 Joplin 官方项目无隶属关系。'),
+				);
+			}
+
 			if (Platform.OS !== 'ios') addSettingLink('donate_link', _('Make a donation'), 'https://joplinapp.org/donate/');
 			addSettingLink('website_link', _('Joplin website'), 'https://joplinapp.org/');
 			addSettingLink('privacy_link', _('Privacy Policy'), 'https://joplinapp.org/privacy/');

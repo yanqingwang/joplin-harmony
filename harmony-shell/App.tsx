@@ -5,14 +5,14 @@ function App(): React.JSX.Element {
 	const [runtime, setRuntime] = React.useState('booting');
 
 	React.useEffect(() => {
-		setRuntime('React Native running on HarmonyOS');
+		setRuntime('React Native running on RNOH');
 	}, []);
 
 	return (
 		<View style={styles.container}>
 			<StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
-			<Text style={styles.logo}>Joplin</Text>
-			<Text style={styles.subtitle}>HarmonyOS port · RNOH 0.86.1</Text>
+			<Text style={styles.logo}>Joplin (Unofficial)</Text>
+			<Text style={styles.subtitle}>Unofficial community port · RNOH 0.86.1</Text>
 			<View style={styles.chip}>
 				<Text style={styles.chipText}>{runtime}</Text>
 			</View>
@@ -30,9 +30,10 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 24,
 	},
 	logo: {
-		fontSize: 48,
+		fontSize: 28,
 		fontWeight: '700',
-		color: '#0b3d91',
+		color: '#084848',
+		textAlign: 'center',
 	},
 	subtitle: {
 		marginTop: 8,
@@ -44,11 +45,11 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		paddingVertical: 8,
 		borderRadius: 999,
-		backgroundColor: '#e8f0fe',
+		backgroundColor: '#e6f2ef',
 	},
 	chipText: {
 		fontSize: 14,
-		color: '#0b3d91',
+		color: '#084848',
 	},
 	hint: {
 		marginTop: 16,

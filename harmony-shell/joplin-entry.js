@@ -61,7 +61,7 @@ class SafeEntry extends React.Component {
 			return React.createElement(View,
 				{ style: { flex: 1, padding: 20, backgroundColor: fg.background, justifyContent: 'center' } },
 				React.createElement(Text, { style: { fontSize: 18, color: fg.title, fontWeight: 'bold' } },
-					'Joplin Error'),
+					'Joplin (Unofficial) Error'),
 				React.createElement(Text, { style: { fontSize: 14, color: fg.body, marginTop: 10 } },
 					this.state.errorInfo),
 				React.createElement(Text, { style: { fontSize: 12, color: fg.faded, marginTop: 10 } },
