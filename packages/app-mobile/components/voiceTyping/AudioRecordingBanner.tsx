@@ -84,6 +84,7 @@ const recordingToSaveData = async (recordingUri: string|null) => {
 		const extension = Platform.select({
 			android: recordingOptions.android.extension,
 			ios: recordingOptions.ios.extension,
+			harmony: recordingOptions.android.extension,
 			default: '',
 		});
 		fileName = getRecordingFileName(extension);

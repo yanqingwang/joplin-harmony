@@ -21,6 +21,9 @@ import { JoplinCryptoModule } from './JoplinCryptoModule';
 import { JoplinI18nModule } from './JoplinI18nModule';
 import { JoplinSystemBarsModule } from './JoplinSystemBarsModule';
 import { JoplinCameraModule } from './JoplinCameraModule';
+import { JoplinDocumentPickerModule } from './JoplinDocumentPickerModule';
+import { JoplinImagePickerModule } from './JoplinImagePickerModule';
+import { JoplinAudioRecorderModule } from './JoplinAudioRecorderModule';
 
 class JoplinTurboModulesFactory extends AnyThreadTurboModuleFactory {
   public createTurboModule(name: string): AnyThreadTurboModule | null {
@@ -52,11 +55,14 @@ export class JoplinPackage extends RNPackage {
     return new JoplinTurboModulesFactory(ctx);
   }
 
-  // The system camera picker must be started on the UI thread, so it cannot
-  // use the AnyThread factory above.
+  // The system camera picker and the other pickers/permission prompts must be
+  // started on the UI thread, so they cannot use the AnyThread factory above.
   public getUITurboModuleFactoryByNameMap(): Map<string, (ctx: UITurboModuleContext) => UITurboModule | null> {
     return new Map<string, (ctx: UITurboModuleContext) => UITurboModule | null>([
       [JoplinCameraModule.NAME, (ctx: UITurboModuleContext) => new JoplinCameraModule(ctx)],
+      [JoplinDocumentPickerModule.NAME, (ctx: UITurboModuleContext) => new JoplinDocumentPickerModule(ctx)],
+      [JoplinImagePickerModule.NAME, (ctx: UITurboModuleContext) => new JoplinImagePickerModule(ctx)],
+      [JoplinAudioRecorderModule.NAME, (ctx: UITurboModuleContext) => new JoplinAudioRecorderModule(ctx)],
     ]);
   }
 }

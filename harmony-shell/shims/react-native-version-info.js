@@ -1,8 +1,8 @@
 // HarmonyOS react-native-version-info shim. The real app version lives in the
 // HAP manifest; this only feeds log lines and the about screen.
 const VersionInfo = {
-	appVersion: '3.7.1',
-	buildVersion: '30727',
+	appVersion: '3.8.0',
+	buildVersion: '30728',
 	bundleIdentifier: 'com.heartroad.joplin',
 };
 

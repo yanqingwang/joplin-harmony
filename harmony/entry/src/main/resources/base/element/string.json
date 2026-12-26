@@ -11,6 +11,10 @@
     {
       "name": "EntryAbility_label",
       "value": "Joplin (Unofficial)"
+    },
+    {
+      "name": "microphone_permission_reason",
+      "value": "Used to record voice notes in Joplin (Unofficial)"
     }
   ]
 }
