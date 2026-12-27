@@ -3,6 +3,7 @@
 // TurboModule (@ohos.security.cryptoFramework). Streaming cipher calls are
 // buffered because Joplin always writes the whole payload in one update().
 import { TurboModuleRegistry } from 'react-native';
+import rsaImpl from './rsa-impl';
 
 const native = TurboModuleRegistry.get('JoplinCrypto');
 
@@ -105,6 +106,63 @@ const createCipher = (encrypting, algorithm, key, iv, options) => {
 	};
 };
 
+// WebCrypto RSA-OAEP subset needed by the E2EE public-private key pair
+// (packages/lib/services/e2ee/ppk/webCrypto/WebCryptoRsa.ts). The math runs in
+// rsa-impl.js; key generation uses the native cryptoFramework generator.
+const randomBytesRaw = (size) => new Uint8Array(Buffer.from(requireNative().randomBytes(size), 'base64'));
+
+const toArrayBuffer = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+
+const toUint8Array = (data) => {
+	const buffer = toBuffer(data);
+	return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+};
+
+const makeCryptoKey = (type, jwk, algorithm, extractable, usages) => {
+	return { type, algorithm, extractable, usages, _jwk: { ...jwk } };
+};
+
+const subtle = {
+	async generateKey(algorithm, extractable, keyUsages) {
+		const name = String(algorithm?.name ?? '').toUpperCase();
+		if (name !== 'RSA-OAEP') throw new Error(`Unsupported algorithm: ${algorithm?.name}`);
+		const bits = Number(algorithm.modulusLength) || 2048;
+		const hash = algorithm.hash || 'SHA-256';
+		const raw = JSON.parse(await requireNative().rsaGenerateKeyPair(bits));
+		const { publicJwk, privateJwk } = rsaImpl.jwkFromDer(
+			Buffer.from(raw.publicKey, 'base64'),
+			Buffer.from(raw.privateKey, 'base64'),
+		);
+		const info = { name: 'RSA-OAEP', hash, modulusLength: bits, publicExponent: algorithm.publicExponent };
+		return {
+			publicKey: makeCryptoKey('public', publicJwk, info, extractable, (keyUsages || []).filter(u => u === 'encrypt' || u === 'wrapKey')),
+			privateKey: makeCryptoKey('private', privateJwk, info, extractable, (keyUsages || []).filter(u => u === 'decrypt' || u === 'unwrapKey')),
+		};
+	},
+
+	async importKey(format, keyData, algorithm, extractable, keyUsages) {
+		if (format !== 'jwk') throw new Error(`Unsupported key format: ${format}`);
+		const jwk = typeof keyData === 'string' ? JSON.parse(keyData) : keyData;
+		const type = jwk.d ? 'private' : 'public';
+		return makeCryptoKey(type, jwk, algorithm, extractable, keyUsages || []);
+	},
+
+	async exportKey(format, key) {
+		if (format !== 'jwk') throw new Error(`Unsupported key format: ${format}`);
+		return { ...key._jwk };
+	},
+
+	async encrypt(algorithm, key, data) {
+		const bytes = rsaImpl.oaepEncrypt(key._jwk, toUint8Array(data), randomBytesRaw);
+		return toArrayBuffer(bytes);
+	},
+
+	async decrypt(algorithm, key, data) {
+		const bytes = rsaImpl.oaepDecrypt(key._jwk, toUint8Array(data), randomBytesRaw);
+		return toArrayBuffer(bytes);
+	},
+};
+
 const QuickCrypto = {
 	randomBytes,
 	ab2str,
@@ -113,9 +171,10 @@ const QuickCrypto = {
 	pbkdf2,
 	createCipheriv: (algorithm, key, iv, options) => createCipher(true, algorithm, key, iv, options),
 	createDecipheriv: (algorithm, key, iv, options) => createCipher(false, algorithm, key, iv, options),
+	subtle,
 };
 
-export { randomBytes, ab2str, binaryLikeToArrayBuffer, createHash, pbkdf2 };
+export { randomBytes, ab2str, binaryLikeToArrayBuffer, createHash, pbkdf2, subtle };
 export const createCipheriv = QuickCrypto.createCipheriv;
 export const createDecipheriv = QuickCrypto.createDecipheriv;
 

@@ -1,0 +1,88 @@
+{
+  "agentCards": [
+    {
+      "agentId": "joplin-notes-agent",
+      "name": "Joplin 笔记助手",
+      "description": "在本机 Joplin 笔记库中全量检索笔记，把小艺对话内容和图片/文件快速记录成笔记，并加载指定笔记在对话中追加、替换、改标题、加标签或移动笔记本后回传更新。",
+      "iconUrl": "https://joplinapp.org/images/Icon512.png",
+      "version": "1.0.0",
+      "category": "15000005",
+      "provider": {
+        "organization": "heart and road",
+        "url": "https://joplinapp.org"
+      },
+      "documentationUrl": "https://joplinapp.org/help/",
+      "capabilities": {
+        "streaming": true,
+        "pushNotifications": false,
+        "stateTransitionHistory": false
+      },
+      "defaultInputModes": ["text/plain"],
+      "defaultOutputModes": ["text/plain"],
+      "skills": [
+        {
+          "id": "joplin-search",
+          "name": "全量检索 Joplin 笔记",
+          "description": "按关键词检索本机 Joplin 全部笔记的标题、正文和标签，支持中文和英文，返回匹配的笔记列表、所在笔记本、更新时间和内容摘要。",
+          "tags": ["joplin", "笔记", "搜索", "检索", "知识库"],
+          "examples": [
+            "在 Joplin 里搜索关于项目计划的笔记",
+            "帮我找一下上个月关于上海出差的记录",
+            "Joplin 里有哪些包含会议纪要的笔记"
+          ],
+          "inputModes": ["text/plain"],
+          "outputModes": ["text/plain"]
+        },
+        {
+          "id": "joplin-create",
+          "name": "记录对话和图片到 Joplin",
+          "description": "把小艺对话内容、摘要以及对话中的图片或文件快速保存为 Joplin 笔记，可以指定标题、笔记本和标签，图片和文件会保存为 Joplin 附件。",
+          "tags": ["joplin", "笔记", "记录", "保存", "图片"],
+          "examples": [
+            "把刚才聊的内容记到 Joplin",
+            "记一条笔记：标题：项目周会，今天确认下周上线计划",
+            "把这张图片和对话内容保存到工作笔记本，标签：会议"
+          ],
+          "inputModes": ["text/plain", "image/jpeg", "image/png"],
+          "outputModes": ["text/plain"]
+        },
+        {
+          "id": "joplin-load",
+          "name": "加载 Joplin 笔记",
+          "description": "按标题、ID 或搜索结果序号打开本机 Joplin 中的一篇笔记，返回完整正文、标签、附件列表和版本时间，之后的对话可以继续编辑这篇笔记。",
+          "tags": ["joplin", "笔记", "打开", "加载", "查看"],
+          "examples": [
+            "打开笔记《项目计划》",
+            "加载刚才搜索结果里的第 2 条笔记",
+            "重新加载这篇笔记"
+          ],
+          "inputModes": ["text/plain"],
+          "outputModes": ["text/plain"]
+        },
+        {
+          "id": "joplin-edit",
+          "name": "编辑并回传 Joplin 笔记",
+          "description": "在已加载的笔记上追加内容、替换指定文字或段落、修改标题、添加或移除标签、移动到其他笔记本，并在写入时检查版本时间避免覆盖其他地方的修改。",
+          "tags": ["joplin", "笔记", "编辑", "追加", "替换", "标签"],
+          "examples": [
+            "在《项目计划》里追加：周五回程",
+            "把第二段改成下周完成联调",
+            "把标题改为项目上线计划",
+            "给这篇笔记加上标签：工作、会议",
+            "把这篇笔记移动到工作笔记本"
+          ],
+          "inputModes": ["text/plain"],
+          "outputModes": ["text/plain"]
+        }
+      ],
+      "extension": "{\"introduction\":\"你好，我是 Joplin 笔记助手，可以帮你检索本机笔记、记录小艺对话和图片，以及加载并编辑笔记后回传更新。\",\"protocolVersion\":\"1.0\",\"developmentType\":\"NATIVE\"}",
+      "appInfo": {
+        "bundleName": "com.heartroad.joplin",
+        "moduleName": "entry",
+        "abilityName": "JoplinAgentAbility",
+        "deviceTypes": ["phone"],
+        "minAppVersion": "3.8.0"
+      }
+    }
+  ]
+}

@@ -106,6 +106,18 @@ const decryptImpl = (algorithm: string, key: string, iv: string, aad: string, da
   return encode(cipher.doFinalSync(input.length > 0 ? { data: input } : null).data);
 };
 
+const rsaGenerateKeyPairImpl = async (bits: number): Promise<string> => {
+  const size = bits === 1024 || bits === 3072 || bits === 4096 ? bits : 2048;
+  const generator = cryptoFramework.createAsyKeyGenerator(`RSA${size}|PRIMES_2`);
+  const keyPair = await generator.generateKeyPair();
+  const publicKey = keyPair.pubKey.getEncoded().data;
+  const privateKey = keyPair.priKey.getEncoded().data;
+  return JSON.stringify({
+    publicKey: encode(publicKey),
+    privateKey: encode(privateKey),
+  });
+};
+
 export class JoplinCryptoModule extends AnyThreadTurboModule {
   public static readonly NAME = 'JoplinCrypto';
 
@@ -132,5 +144,10 @@ export class JoplinCryptoModule extends AnyThreadTurboModule {
 
   public decrypt(algorithm: string, key: string, iv: string, aad: string, data: string, authTag: string): string {
     return decryptImpl(algorithm, key, iv, aad, data, authTag);
+  }
+
+  // Returns DER-encoded SPKI (public) and PKCS#8 (private) keys as base64.
+  public async rsaGenerateKeyPair(bits: number): Promise<string> {
+    return rsaGenerateKeyPairImpl(bits);
   }
 }

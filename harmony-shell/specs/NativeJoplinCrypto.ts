@@ -9,6 +9,7 @@ export interface Spec extends TurboModule {
 	randomBytes(size: number): string;
 	encrypt(algorithm: string, key: string, iv: string, aad: string, data: string): string;
 	decrypt(algorithm: string, key: string, iv: string, aad: string, data: string, authTag: string): string;
+	rsaGenerateKeyPair(bits: number): Promise<string>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('JoplinCrypto');

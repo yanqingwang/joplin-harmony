@@ -67,6 +67,20 @@
           }
         ]
       }
+    ],
+    "extensionAbilities": [
+      {
+        "name": "JoplinAgentAbility",
+        "srcEntry": "./ets/agentextability/JoplinAgentAbility.ets",
+        "type": "agent",
+        "exported": true,
+        "metadata": [
+          {
+            "name": "ohos.extension.agent",
+            "resource": "$profile:agent_config"
+          }
+        ]
+      }
     ]
   }
 }

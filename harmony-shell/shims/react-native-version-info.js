@@ -2,7 +2,7 @@
 // HAP manifest; this only feeds log lines and the about screen.
 const VersionInfo = {
 	appVersion: '3.8.0',
-	buildVersion: '30728',
+	buildVersion: '30729',
 	bundleIdentifier: 'com.heartroad.joplin',
 };
 

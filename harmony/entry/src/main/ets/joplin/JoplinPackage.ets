@@ -24,6 +24,7 @@ import { JoplinCameraModule } from './JoplinCameraModule';
 import { JoplinDocumentPickerModule } from './JoplinDocumentPickerModule';
 import { JoplinImagePickerModule } from './JoplinImagePickerModule';
 import { JoplinAudioRecorderModule } from './JoplinAudioRecorderModule';
+import { JoplinAgentModule } from './JoplinAgentModule';
 
 class JoplinTurboModulesFactory extends AnyThreadTurboModuleFactory {
   public createTurboModule(name: string): AnyThreadTurboModule | null {
@@ -42,11 +43,14 @@ class JoplinTurboModulesFactory extends AnyThreadTurboModuleFactory {
     if (name === JoplinSystemBarsModule.NAME) {
       return new JoplinSystemBarsModule(this.ctx);
     }
+    if (name === JoplinAgentModule.NAME) {
+      return new JoplinAgentModule(this.ctx);
+    }
     return null;
   }
 
   public hasTurboModule(name: string): boolean {
-    return name === JoplinSQLiteModule.NAME || name === JoplinFileSystemModule.NAME || name === JoplinCryptoModule.NAME || name === JoplinI18nModule.NAME || name === JoplinSystemBarsModule.NAME;
+    return name === JoplinSQLiteModule.NAME || name === JoplinFileSystemModule.NAME || name === JoplinCryptoModule.NAME || name === JoplinI18nModule.NAME || name === JoplinSystemBarsModule.NAME || name === JoplinAgentModule.NAME;
   }
 }
 
